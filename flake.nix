@@ -8,7 +8,7 @@
         nixpkgs.follows = "nixpkgs";
       };
     };
-    haskellNix.url = "github:input-output-hk/haskell.nix";
+    haskellNix.url = "github:ican-group/haskell.nix";
   };
 
   outputs =
