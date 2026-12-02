@@ -8,7 +8,7 @@
         nixpkgs.follows = "nixpkgs";
       };
     };
-    haskellNix.url = "github:input-output-hk/haskell.nix";
+    haskellNix.url = "github:ican-group/haskell.nix";
   };
 
   outputs =
@@ -274,7 +274,23 @@
         let
           pkgs = import nixpkgs {
             inherit system overlays;
-            inherit (haskellNix) config;
+            config = haskellNix.config // {
+              # sydtestとその依存のsydtest-mutation-runtimeは、
+              # 独自のSydtest License(Cabal上は`OtherLicense`)なので、
+              # haskell.nixはライセンスの`free`を設定しません。
+              # nixpkgsのcheck-metaは`free`の無いライセンスをunfreeとして扱うため、
+              # そのままでは評価を拒否されます。
+              # Sydtest Licenseは、
+              # OSIの承認したライセンスのオープンソースソフトウェアのテストに使うことを許可しています。
+              # himariはApache-2.0なので、
+              # これらのパッケージに限ってunfreeを許可します。
+              allowUnfreePredicate =
+                pkg:
+                builtins.elem (nixpkgs.lib.getName pkg) [
+                  "sydtest-lib-sydtest"
+                  "sydtest-mutation-runtime-lib-sydtest-mutation-runtime"
+                ];
+            };
           };
           flake = pkgs.project.flake { };
           # stackageのスナップショットでビルドしたhimariライブラリ。
