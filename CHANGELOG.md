@@ -7,6 +7,8 @@ and this project adheres to [Haskell Package Versioning Policy](https://pvp.hask
 
 ## [Unreleased]
 
+## [1.1.6.4] - 2026-12-02
+
 ### Changed
 
 - Replace the test framework `sydtest` with `sandwich`.
