@@ -1,12 +1,12 @@
-module TitleSpec (spec) where
+module Spec.TitleSpec (tests) where
 
 import Data.List.NonEmpty qualified as NE
 import Himari
 import Himari.Title
-import Test.Syd
+import Test.Sandwich
 
-spec :: Spec
-spec = do
+tests :: TopSpec
+tests = describe "Title" $ do
   describe "titleComponents" $ do
     it "最初の要素が「超」であること" $ do
       NE.head titleComponents `shouldBe` "超"
@@ -16,7 +16,7 @@ spec = do
 
   describe "generateAllCombinations" $ do
     it "空でないリストを生成すること" $ do
-      generateAllCombinations `shouldNotSatisfy` null
+      generateAllCombinations `shouldNotBe` []
 
     it "各組み合わせが空でないこと" $ do
       any null generateAllCombinations `shouldBe` False

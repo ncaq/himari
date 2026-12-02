@@ -108,5 +108,5 @@ test-suite generate-hlint-test
   build-depends:
     dhall >=1.42,
     generate-hlint,
-    sydtest >=0.18,
+    sandwich,
     yaml >=0.11,

@@ -1,12 +1,12 @@
 -- | Tests for functor-related re-exports in Himari.Prelude.
-module Himari.Prelude.FunctorSpec (spec) where
+module Spec.Himari.Prelude.FunctorSpec (tests) where
 
 import Data.Text qualified as T
 import Himari
-import Test.Syd
+import Test.Sandwich
 
-spec :: Spec
-spec = do
+tests :: TopSpec
+tests = describe "Functor" $ do
   describe "Data.Bifunctor" $ do
     it "bimap is available and works correctly" $ do
       bimap (+ 1) (* 2) (Left 5 :: Either Int Int) `shouldBe` Left 6

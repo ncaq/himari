@@ -1,140 +1,158 @@
-module HlintReexportSpec (spec) where
+module Spec.HlintReexportSpec (tests) where
 
 import Data.Set qualified as Set
 import Data.Text qualified as T
 import Himari
 import HlintRunner
-import Test.Syd
+import Test.Sandwich
 
-spec :: Spec
-spec = do
+tests :: TopSpec
+tests = do
   describe "hlint rules for symbols re-exported through himari" $ do
-    describe "rules in .hlint.yaml" . beforeAll loadRestrictedFunctionNames $ do
-      itWithOuter "rules for Himari should be exactly the tested functions" $ \names ->
+    describe "rules in .hlint.yaml" . withRestrictedFunctionNames $ do
+      it "rules for Himari should be exactly the tested functions" $ do
+        names <- getContext restrictedFunctionNames
         rulesThrough "Himari" names `shouldBe` reexportedFunctionNames
 
-      itWithOuter "rules for Himari.Prelude should be exactly the tested functions" $ \names ->
+      it "rules for Himari.Prelude should be exactly the tested functions" $ do
+        names <- getContext restrictedFunctionNames
         rulesThrough "Himari.Prelude" names `shouldBe` reexportedFunctionNames
 
-      itWithOuter "rules for Himari.SafePrelude should leave out the functions it lacks" $ \names ->
+      it "rules for Himari.SafePrelude should leave out the functions it lacks" $ do
+        names <- getContext restrictedFunctionNames
         rulesThrough "Himari.SafePrelude" names
           `shouldBe` (reexportedFunctionNames `Set.difference` preludeOnlyFunctionNames)
 
     describe "import Himari" . withSample "ReexportHimari.hs" $ do
       describe "every restricted function re-exported by Himari should warn" $ do
         forM_ reexportedRestrictedFunctions $ \(declName, function, fragment) ->
-          itWithOuter (convert function <> " should warn with its own message") $ \sample ->
-            shouldWarnFunction sample declName function fragment
+          it (convert function <> " should warn with its own message") $
+            shouldWarnFunction declName function fragment
 
       describe "functions restricted by a rule without a module name should warn" $ do
-        itWithOuter "throwString should warn" $ \sample ->
-          shouldWarnFunction sample "useThrowString" "throwString" "typed exceptions with throwM"
+        it "throwString should warn" $
+          shouldWarnFunction "useThrowString" "throwString" "typed exceptions with throwM"
 
       describe "functions of both Data.List and Data.Foldable should have a single message" $ do
-        itWithOuter "every function should be among the tested functions" $ \(_ :: Sample) ->
+        it "every function should be among the tested functions" $
           fmap snd listAndFoldableFunctions `shouldBe` listAndFoldableFunctionNames
 
         forM_ listAndFoldableFunctions $ \(declName, function) ->
-          itWithOuter (convert function <> " should not have concatenated messages") $ \sample ->
-            shouldWarnFunctionOnce sample declName function "Partial:"
+          it (convert function <> " should not have concatenated messages") $
+            shouldWarnFunctionOnce declName function "Partial:"
 
       describe "total alternatives should NOT warn" $ do
-        itWithOuter "headMay should NOT warn" $ \sample ->
-          sample `shouldNotWarnFunctionIn` "useHeadMay"
+        it "headMay should NOT warn" $
+          shouldNotWarnFunctionIn "useHeadMay"
 
-        itWithOuter "fromMaybe should NOT warn" $ \sample ->
-          sample `shouldNotWarnFunctionIn` "useFromMaybe"
+        it "fromMaybe should NOT warn" $
+          shouldNotWarnFunctionIn "useFromMaybe"
 
       describe "UnliftIO versions exported by Himari should NOT warn" $ do
         forM_ unliftioDeclarations $ \declName ->
-          itWithOuter (convert declName <> " should NOT warn") $ \sample ->
-            sample `shouldNotWarnFunctionIn` declName
+          it (convert declName <> " should NOT warn") $
+            shouldNotWarnFunctionIn declName
 
     describe "import Himari.Prelude" . withSample "ReexportHimariPrelude.hs" $ do
-      itWithOuter "head should warn" $ \sample ->
-        shouldWarnFunction sample "useHead" "head" "headMay"
+      it "head should warn" $
+        shouldWarnFunction "useHead" "head" "headMay"
 
-      itWithOuter "foldl1 should warn with a single message" $ \sample ->
-        shouldWarnFunctionOnce sample "useFoldl1" "foldl1" "Partial:"
+      it "foldl1 should warn with a single message" $
+        shouldWarnFunctionOnce "useFoldl1" "foldl1" "Partial:"
 
-      itWithOuter "bifoldl1 should warn" $ \sample ->
-        shouldWarnFunction sample "useBifoldl1" "bifoldl1" "bifoldl with a default value"
+      it "bifoldl1 should warn" $
+        shouldWarnFunction "useBifoldl1" "bifoldl1" "bifoldl with a default value"
 
-      itWithOuter "fromJust should warn" $ \sample ->
-        shouldWarnFunction sample "useFromJust" "fromJust" "fromMaybe"
+      it "fromJust should warn" $
+        shouldWarnFunction "useFromJust" "fromJust" "fromMaybe"
 
-      itWithOuter "readFile should warn" $ \sample ->
-        shouldWarnFunction sample "useReadFile" "readFile" "Lazy IO"
+      it "readFile should warn" $
+        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
 
-      itWithOuter "singular should warn" $ \sample ->
-        shouldWarnFunction sample "useSingular" "singular" "(^?)"
+      it "singular should warn" $
+        shouldWarnFunction "useSingular" "singular" "(^?)"
 
-      itWithOuter "stringException should warn" $ \sample ->
+      it "stringException should warn" $
         shouldWarnFunction
-          sample
           "useStringException"
           "stringException"
           "Define a proper exception type"
 
-      itWithOuter "headMay should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useHeadMay"
+      it "headMay should NOT warn" $
+        shouldNotWarnFunctionIn "useHeadMay"
 
-      itWithOuter "catch of UnliftIO should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useCatch"
+      it "catch of UnliftIO should NOT warn" $
+        shouldNotWarnFunctionIn "useCatch"
 
     describe "import Himari.SafePrelude" . withSample "ReexportSafePrelude.hs" $ do
-      itWithOuter "head should warn" $ \sample ->
-        shouldWarnFunction sample "useHead" "head" "headMay"
+      it "head should warn" $
+        shouldWarnFunction "useHead" "head" "headMay"
 
-      itWithOuter "foldl1 should warn with a single message" $ \sample ->
-        shouldWarnFunctionOnce sample "useFoldl1" "foldl1" "Partial:"
+      it "foldl1 should warn with a single message" $
+        shouldWarnFunctionOnce "useFoldl1" "foldl1" "Partial:"
 
-      itWithOuter "bifoldl1 should warn" $ \sample ->
-        shouldWarnFunction sample "useBifoldl1" "bifoldl1" "bifoldl with a default value"
+      it "bifoldl1 should warn" $
+        shouldWarnFunction "useBifoldl1" "bifoldl1" "bifoldl with a default value"
 
-      itWithOuter "fromJust should warn" $ \sample ->
-        shouldWarnFunction sample "useFromJust" "fromJust" "fromMaybe"
+      it "fromJust should warn" $
+        shouldWarnFunction "useFromJust" "fromJust" "fromMaybe"
 
-      itWithOuter "readFile should warn" $ \sample ->
-        shouldWarnFunction sample "useReadFile" "readFile" "Lazy IO"
+      it "readFile should warn" $
+        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
 
-      itWithOuter "singular should warn" $ \sample ->
-        shouldWarnFunction sample "useSingular" "singular" "(^?)"
+      it "singular should warn" $
+        shouldWarnFunction "useSingular" "singular" "(^?)"
 
-      itWithOuter "headMay should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useHeadMay"
+      it "headMay should NOT warn" $
+        shouldNotWarnFunctionIn "useHeadMay"
 
     describe "import forms of Himari" . withSample "ReexportImportForms.hs" $ do
-      itWithOuter "head qualified with the alias of Himari should warn" $ \sample ->
-        shouldWarnFunction sample "useQualifiedHead" "H.head" "headMay"
+      it "head qualified with the alias of Himari should warn" $
+        shouldWarnFunction "useQualifiedHead" "H.head" "headMay"
 
-      itWithOuter "readFile qualified with the alias of Himari should warn" $ \sample ->
-        shouldWarnFunction sample "useQualifiedReadFile" "H.readFile" "Lazy IO"
+      it "readFile qualified with the alias of Himari should warn" $
+        shouldWarnFunction "useQualifiedReadFile" "H.readFile" "Lazy IO"
 
-      itWithOuter "tail should warn even though other names are hidden" $ \sample ->
-        shouldWarnFunction sample "useTail" "tail" "tailMay"
+      it "tail should warn even though other names are hidden" $
+        shouldWarnFunction "useTail" "tail" "tailMay"
 
-      itWithOuter "head of Data.List.NonEmpty should NOT warn when hidden from Himari" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useNonEmptyHead"
+      it "head of Data.List.NonEmpty should NOT warn when hidden from Himari" $
+        shouldNotWarnFunctionIn "useNonEmptyHead"
 
-      itWithOuter "head qualified with Data.List.NonEmpty should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useNonEmptyHeadQualified"
+      it "head qualified with Data.List.NonEmpty should NOT warn" $
+        shouldNotWarnFunctionIn "useNonEmptyHeadQualified"
 
-      itWithOuter "definition of a user function named last should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "last"
+      it "definition of a user function named last should NOT warn" $
+        shouldNotWarnFunctionIn "last"
 
-      itWithOuter "use of a user function named last should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useOwnLast"
+      it "use of a user function named last should NOT warn" $
+        shouldNotWarnFunctionIn "useOwnLast"
 
     describe "explicit import list of Himari" . withSample "ReexportExplicitImport.hs" $ do
-      itWithOuter "head should warn" $ \sample ->
-        shouldWarnFunction sample "useHead" "head" "headMay"
+      it "head should warn" $
+        shouldWarnFunction "useHead" "head" "headMay"
 
-      itWithOuter "readFile should warn" $ \sample ->
-        shouldWarnFunction sample "useReadFile" "readFile" "Lazy IO"
+      it "readFile should warn" $
+        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
 
-      itWithOuter "headMay should NOT warn" $ \sample ->
-        sample `shouldNotWarnFunctionIn` "useHeadMay"
+      it "headMay should NOT warn" $
+        shouldNotWarnFunctionIn "useHeadMay"
+
+-- | Label of the names shared by 'withRestrictedFunctionNames'.
+restrictedFunctionNames :: Label "restrictedFunctionNames" [Text]
+restrictedFunctionNames = Label
+
+-- | Read the names of the functions restricted by @.hlint.yaml@ once
+-- and share them among the tests.
+withRestrictedFunctionNames
+  :: SpecFree (LabelValue "restrictedFunctionNames" [Text] :> context) IO ()
+  -> SpecFree context IO ()
+withRestrictedFunctionNames =
+  introduce
+    "restricted function names of .hlint.yaml"
+    restrictedFunctionNames
+    loadRestrictedFunctionNames
+    (const (pure ()))
 
 -- | Module qualified names of the rules for the functions re-exported through the module.
 -- Rules for the modules below it, such as @Himari.Prelude.head@ for @Himari@, are left out.

@@ -1,42 +1,35 @@
 {-# LANGUAGE TemplateHaskell #-}
 
-module Himari.Env.SimpleSpec (spec) where
+module Spec.Himari.Env.SimpleSpec (tests) where
 
 import Himari
-import Test.Syd
 
-spec :: Spec
-spec = do
+-- sandwichの`logError`はTemplate Haskellを使わない別の関数で、
+-- `Himari`がre-exportしているmonad-loggerの`logError`と名前が衝突します。
+import Test.Sandwich hiding (logError)
+
+tests :: TopSpec
+tests = describe "Simple" $ do
   -- テスト実行時に実際のターミナルへログを出力すると、
   -- Errorなどがログディスプレイでハイライトされて紛らわしいので、
   -- ログの出力を検証しないテストでは`runSimpleNoLogEnv`で出力を破棄する。
   describe "logging" $ do
-    it
-      "outputs debug level logs"
-      (runSimpleNoLogEnv $ $(logDebug) "debug message" :: IO ())
+    it "outputs debug level logs" . runSimpleNoLogEnv $ do
+      $(logDebug) "debug message"
 
-    it
-      "outputs info level logs"
-      (runSimpleNoLogEnv $ $(logInfo) "info message" :: IO ())
+    it "outputs info level logs" . runSimpleNoLogEnv $ do
+      $(logInfo) "info message"
 
-    it
-      "outputs warning level logs"
-      (runSimpleNoLogEnv $ $(logWarn) "warning message" :: IO ())
+    it "outputs warning level logs" . runSimpleNoLogEnv $ do
+      $(logWarn) "warning message"
 
-    it
-      "outputs error level logs"
-      (runSimpleNoLogEnv $ $(logError) "error message" :: IO ())
+    it "outputs error level logs" . runSimpleNoLogEnv $ do
+      $(logError) "error message"
 
-    it
-      "handles multiple log calls"
-      ( runSimpleNoLogEnv
-          ( do
-              $(logInfo) "first log"
-              $(logInfo) "second log"
-              $(logDebug) "third log"
-          )
-          :: IO ()
-      )
+    it "handles multiple log calls" . runSimpleNoLogEnv $ do
+      $(logInfo) "first log"
+      $(logInfo) "second log"
+      $(logDebug) "third log"
 
     it "works with monadic composition" $ do
       result <- runSimpleNoLogEnv $ do
@@ -48,20 +41,14 @@ spec = do
         pure y
       result `shouldBe` 42
 
-    it
-      "supports monad-logger functions"
-      ( runSimpleNoLogEnv
-          ( do
-              logInfoN "using logInfoN"
-              logDebugN "using logDebugN"
-              logWarnN "using logWarnN"
-          )
-          :: IO ()
-      )
+    it "supports monad-logger functions" . runSimpleNoLogEnv $ do
+      logInfoN "using logInfoN"
+      logDebugN "using logDebugN"
+      logWarnN "using logWarnN"
 
   describe "custom log output" $ do
     it "can capture log messages" $ do
-      chan <- newTChanIO :: IO (TChan Text)
+      chan :: TChan Text <- newTChanIO
       let customLogOutput _loc _src _level msg = do
             let msgText = convert (fromLogStr msg)
             atomically $ writeTChan chan msgText
@@ -71,7 +58,7 @@ spec = do
       message `shouldBe` "custom output test"
 
     it "captures log level information" $ do
-      chan <- newTChanIO :: IO (TChan (Text, LogLevel))
+      chan :: TChan (Text, LogLevel) <- newTChanIO
       let customLogOutput _loc _src level msg = do
             let msgText = convert (fromLogStr msg)
             atomically $ writeTChan chan (msgText, level)

@@ -7,6 +7,12 @@ and this project adheres to [Haskell Package Versioning Policy](https://pvp.hask
 
 ## [Unreleased]
 
+### Changed
+
+- Replace the test framework `sydtest` with `sandwich`.
+  Environments that build the tests, such as Stackage and nixpkgs,
+  no longer need `sydtest`, which is distributed under a custom license that is not OSI-approved
+
 ## [1.1.6.3] - 2026-11-19
 
 ### Fixed
