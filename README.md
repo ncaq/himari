@@ -171,7 +171,7 @@ himariはそのままオリジナルのモジュールを使う方針です。
 ## Nix
 
 このプロジェクトは開発環境として、
-[haskell.nix](https://input-output-hk.github.io/haskell.nix/)
+[haskell.nix](https://ican-group.github.io/haskell.nix/)
 を使用しています。
 
 あくまで開発環境として利用しているだけなので、
