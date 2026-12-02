@@ -106,7 +106,7 @@ test-suite generate-hlint-test
     -with-rtsopts=-N
 
   build-depends:
-    dhall >=1.42,
+    dhall,
     generate-hlint,
     sandwich,
-    yaml >=0.11,
+    yaml,

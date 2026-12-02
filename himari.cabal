@@ -173,14 +173,14 @@ test-suite himari-test
     -with-rtsopts=-N
 
   build-depends:
-    QuickCheck >=2.15.0.1,
+    QuickCheck,
     himari,
     sandwich,
     sandwich-quickcheck,
-    yaml >=0.11.11.2,
+    yaml,
 
   build-tool-depends:
-    hlint:hlint >=3.10,
+    hlint:hlint,
     sandwich:sandwich-discover,
 
   -- hlint経由のghc-lib-parserの参照バージョンに問題が出やすいので、
