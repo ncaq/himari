@@ -32,3 +32,6 @@ cabal.project.local~
 .direnv/
 .env.local
 result*
+
+# sandwich
+test_runs/

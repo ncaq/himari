@@ -18,14 +18,17 @@ import GenerateHlint.Generate
 import GenerateHlint.Path
 import GenerateHlint.Yaml
 import Himari
-import Test.Syd
+
+-- sandwichの`Formatter`と`Options`は、
+-- `GenerateHlint`の同名の型と名前が衝突します。
+import Test.Sandwich hiding (Formatter, Options)
 
 -- | Dhallソースを1つだけ持つ一時的なプロジェクトルートを作ってテストを実行します。
-withProject :: Text -> (FilePath -> IO a) -> IO a
+withProject :: (MonadUnliftIO m) => Text -> (FilePath -> m a) -> m a
 withProject source action =
   withSystemTempDirectory "generate-hlint-test" \root -> do
     createDirectoryIfMissing True (root </> takeDirectory dhallSourcePath)
-    TO.writeFile (root </> dhallSourcePath) source
+    liftIO $ TO.writeFile (root </> dhallSourcePath) source
     action root
 
 -- | リモートのimportを含まない小さなルール。
@@ -54,12 +57,12 @@ remoteSource =
 -- | 何も整形しないフォーマッター。
 -- テストの実行環境にはtreefmtが無いので、整形以外の流れをこれで検査します。
 -- treefmtを使った生成は`nix flake check`の`hlint-yaml-up-to-date`が検査します。
-unformatted :: Formatter IO
+unformatted :: (Applicative m) => Formatter m
 unformatted _ = pure
 
 -- | 指定したパスを読み取り専用にして処理を実行します。
 -- 一時ディレクトリを削除できるように、処理が終わったら書き込めるように戻します。
-withReadOnly :: [FilePath] -> IO a -> IO a
+withReadOnly :: (MonadUnliftIO m) => [FilePath] -> m a -> m a
 withReadOnly paths = bracket_ (setWritable False) (setWritable True)
  where
   setWritable writable =
@@ -72,7 +75,7 @@ xdgCacheHome = "XDG_CACHE_HOME"
 -- `Nothing`は未設定を表します。
 -- テストの結果が実行環境の値に左右されないようにするためのもので、
 -- 処理が終わったら実行環境の値に戻します。
-withCacheHomeEnv :: Maybe String -> IO a -> IO a
+withCacheHomeEnv :: (MonadUnliftIO m) => Maybe String -> m a -> m a
 withCacheHomeEnv value = bracket (lookupEnv xdgCacheHome <* put value) put . const
  where
   put = maybe (unsetEnv xdgCacheHome) (setEnv xdgCacheHome)
@@ -92,13 +95,15 @@ isOutOfDate = \case
   _ -> False
 
 -- | オフラインのimportのテストがプロセスの環境変数を一時的に書き換えるので、
--- 全てのテストを直列に実行します。
+-- 全てのテストを直列に実行する必要があります。
+-- sandwichは`parallel`で囲まない限りテストを直列に実行します。
 main :: IO ()
-main = sydTest . sequential $ do
+main = runSandwichWithCommandLineArgs defaultOptions $ do
   describe "generate" $ do
     it "starts with the header comment" $ withProject sampleSource \root -> do
+      let expected = TE.encodeUtf8 header
       generated <- generate unformatted Nothing root
-      generated `shouldSatisfy` B.isPrefixOf (TE.encodeUtf8 header)
+      B.take (B.length expected) generated `shouldBe` expected
 
     it "writes YAML equivalent to the Dhall rules without None fields" $
       withProject sampleSource \root -> do
@@ -117,11 +122,13 @@ main = sydTest . sequential $ do
 
     it "passes the output path and the rendered YAML to the formatter" $
       withProject sampleSource \root -> do
-        let formatter path content = do
-              path `shouldBe` root </> hlintYamlPath
-              pure $ content <> "# formatted\n"
+        let expectedPath = root </> hlintYamlPath
+            suffix = "# formatted\n"
+            formatter path content = do
+              path `shouldBe` expectedPath
+              pure $ content <> suffix
         generated <- generate formatter Nothing root
-        generated `shouldSatisfy` B.isSuffixOf "# formatted\n"
+        B.takeEnd (B.length suffix) generated `shouldBe` suffix
 
     it "rejects a formatter that changes the meaning of the YAML" $
       withProject sampleSource \root ->
@@ -135,7 +142,7 @@ main = sydTest . sequential $ do
 
     it "reports a Dhall source that is not UTF-8" $
       withProject sampleSource \root -> do
-        B.writeFile (root </> dhallSourcePath) "\xff\xfe"
+        liftIO $ B.writeFile (root </> dhallSourcePath) "\xff\xfe"
         generate unformatted Nothing root `shouldThrow` \case
           DhallSourceNotUtf8 path _ -> path == root </> dhallSourcePath
           _ -> False
@@ -167,7 +174,7 @@ main = sydTest . sequential $ do
         withSystemTempDirectory "generate-hlint-test-cache" \cache -> do
           -- Dhallのキャッシュのファイル名は`1220`にsha256のハッシュを続けたものです。
           let cacheFile = cache </> ("1220" <> digest)
-          B.writeFile cacheFile . BL.toStrict $ Dhall.Binary.encodeExpression expression
+          liftIO . B.writeFile cacheFile . BL.toStrict $ Dhall.Binary.encodeExpression expression
           -- ファイルではないものは読み飛ばされることも確かめます。
           createDirectory (cache </> "subdirectory")
           generated <-
@@ -188,14 +195,16 @@ main = sydTest . sequential $ do
           withSystemTempDirectory "generate-hlint-test-cache" \cache ->
             withCacheHomeEnv original do
               _ <- generate unformatted (Just cache) root
-              lookupEnv xdgCacheHome `shouldReturn` original
+              restored <- lookupEnv xdgCacheHome
+              restored `shouldBe` original
 
       it ("restores " <> label <> " XDG_CACHE_HOME after a failed generation") $
         withProject remoteSource \root ->
           withSystemTempDirectory "generate-hlint-test-cache" \cache ->
             withCacheHomeEnv original do
               generate unformatted (Just cache) root `shouldThrow` isRemoteImportNotCached
-              lookupEnv xdgCacheHome `shouldReturn` original
+              restored <- lookupEnv xdgCacheHome
+              restored `shouldBe` original
 
     it "reports a missing cache directory" $ withProject sampleSource \root ->
       generate unformatted (Just (root </> "missing")) root
@@ -203,11 +212,11 @@ main = sydTest . sequential $ do
 
   describe "check" $ do
     it "accepts the generated file" $ withProject sampleSource \root -> do
-      generate unformatted Nothing root >>= B.writeFile (root </> hlintYamlPath)
+      generate unformatted Nothing root >>= liftIO . B.writeFile (root </> hlintYamlPath)
       check unformatted Nothing root
 
     it "rejects a stale file with the difference" $ withProject sampleSource \root -> do
-      B.writeFile (root </> hlintYamlPath) "- stale: true\n"
+      liftIO $ B.writeFile (root </> hlintYamlPath) "- stale: true\n"
       check unformatted Nothing root `shouldThrow` isOutOfDate
 
     it "reports a missing file" $ withProject sampleSource \root ->
@@ -217,14 +226,16 @@ main = sydTest . sequential $ do
     it "writes the generated file" $ withProject sampleSource \root -> do
       runWith unformatted Options{projectRoot = Just root, dhallCache = Nothing, checkOnly = False}
       generated <- generate unformatted Nothing root
-      B.readFile (root </> hlintYamlPath) `shouldReturn` generated
+      written <- liftIO $ B.readFile (root </> hlintYamlPath)
+      written `shouldBe` generated
 
     it "does not write in check mode" $ withProject sampleSource \root -> do
       let stale = "- stale: true\n"
-      B.writeFile (root </> hlintYamlPath) stale
+      liftIO $ B.writeFile (root </> hlintYamlPath) stale
       runWith unformatted Options{projectRoot = Just root, dhallCache = Nothing, checkOnly = True}
         `shouldThrow` isOutOfDate
-      B.readFile (root </> hlintYamlPath) `shouldReturn` stale
+      written <- liftIO $ B.readFile (root </> hlintYamlPath)
+      written `shouldBe` stale
 
     it "passes an absolute path to the formatter for a relative project root" $
       withProject sampleSource \root -> do
@@ -236,13 +247,15 @@ main = sydTest . sequential $ do
           runWith
             formatter
             Options{projectRoot = Just (takeFileName root), dhallCache = Nothing, checkOnly = False}
-        readIORef formattedPath `shouldReturn` Just (root </> hlintYamlPath)
+        formatted <- readIORef formattedPath
+        formatted `shouldBe` Just (root </> hlintYamlPath)
 
   describe "findProjectRoot" $ do
     it "finds the root from a nested directory" $ withProject sampleSource \root -> do
       let nested = root </> "a" </> "b"
       createDirectoryIfMissing True nested
-      findProjectRoot nested `shouldReturn` root
+      found <- findProjectRoot nested
+      found `shouldBe` root
 
     it "fails when no ancestor has the Dhall source" $
       withSystemTempDirectory "generate-hlint-test" \dir ->

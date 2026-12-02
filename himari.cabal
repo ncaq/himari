@@ -147,13 +147,7 @@ test-suite himari-test
   main-is: Main.hs
   -- cabal-gild: discover ./test --exclude=**/Main.hs
   other-modules:
-    Himari.CharSpec
-    Himari.Env.SimpleSpec
-    Himari.Prelude.FunctorSpec
     Himari.Title
-    HlintBaseSpec
-    HlintExtensionSpec
-    HlintReexportSpec
     HlintRunner
     HlintSamples.BasePartial
     HlintSamples.ExtensionDangerous
@@ -163,8 +157,15 @@ test-suite himari-test
     HlintSamples.ReexportImportForms
     HlintSamples.ReexportSafePrelude
     HlintSamples.UnliftioPreference
-    HlintUnliftioSpec
-    TitleSpec
+    Spec
+    Spec.Himari.CharSpec
+    Spec.Himari.Env.SimpleSpec
+    Spec.Himari.Prelude.FunctorSpec
+    Spec.HlintBaseSpec
+    Spec.HlintExtensionSpec
+    Spec.HlintReexportSpec
+    Spec.HlintUnliftioSpec
+    Spec.TitleSpec
 
   ghc-options:
     -threaded
@@ -172,13 +173,15 @@ test-suite himari-test
     -with-rtsopts=-N
 
   build-depends:
-    QuickCheck >=2.15.0.1,
+    QuickCheck,
     himari,
-    sydtest >=0.18.0.0,
-    yaml >=0.11.11.2,
+    sandwich,
+    sandwich-quickcheck,
+    yaml,
 
   build-tool-depends:
-    hlint:hlint >=3.10
+    hlint:hlint,
+    sandwich:sandwich-discover,
 
   -- hlint経由のghc-lib-parserの参照バージョンに問題が出やすいので、
   -- こちら側でヒントを出して誘導します。

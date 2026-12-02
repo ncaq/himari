@@ -3,6 +3,7 @@
 -- so a warning for one declaration can never satisfy an expectation for another one.
 module HlintRunner
   ( Sample
+  , HasSample
   , withSample
   , loadRestrictedFunctionNames
   , shouldWarnFunction
@@ -16,7 +17,7 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Yaml qualified as Yaml
 import Himari
-import Test.Syd
+import Test.Sandwich
 
 -- | A single hint reported by @hlint --json@.
 data Idea = Idea
@@ -49,9 +50,9 @@ data Sample = Sample
 -- A sample hlint failed to parse is rejected here,
 -- because hlint reports nothing but the parse error for it
 -- and every negative expectation on it would pass without checking anything.
-loadSample :: FilePath -> IO Sample
+loadSample :: (MonadIO m) => FilePath -> m Sample
 loadSample path = do
-  source <- T.readFile path
+  source <- liftIO $ T.readFile path
   (_, stdoutOutput, stderrOutput) <- readProcess $ proc "hlint" ["--json", path]
   case eitherDecode stdoutOutput of
     Right ideas -> case filter (\idea -> idea.severity == "Error") ideas of
@@ -68,9 +69,23 @@ loadSample path = do
           <> "\n"
           <> T.unpack (convert stderrOutput)
 
+-- | Label of the sample shared by 'withSample'.
+sampleLabel :: Label "sample" Sample
+sampleLabel = Label
+
+-- | A test context that has the sample shared by 'withSample'.
+type HasSample context = HasLabel context "sample" Sample
+
 -- | Run hlint once on a file of @test/HlintSamples@ and share the result among the tests.
-withSample :: FilePath -> TestDefM '[Sample] () () -> Spec
-withSample name = beforeAll (loadSample ("test/HlintSamples/" <> name))
+-- The expectations of this module read the sample from the test context.
+withSample
+  :: FilePath -> SpecFree (LabelValue "sample" Sample :> context) IO () -> SpecFree context IO ()
+withSample name =
+  introduce
+    ("hlint " <> name)
+    sampleLabel
+    (loadSample ("test/HlintSamples/" <> name))
+    (const (pure ()))
 
 -- | A rule of @.hlint.yaml@.
 -- Only the function restrictions are read, the other kinds of rules have no @functions@ key.
@@ -90,9 +105,9 @@ newtype FunctionRestriction = FunctionRestriction
 instance FromJSON FunctionRestriction
 
 -- | Names of all the functions restricted by the project's @.hlint.yaml@.
-loadRestrictedFunctionNames :: IO [Text]
+loadRestrictedFunctionNames :: (MonadIO m) => m [Text]
 loadRestrictedFunctionNames =
-  Yaml.decodeFileEither ".hlint.yaml" >>= \case
+  liftIO (Yaml.decodeFileEither ".hlint.yaml") >>= \case
     Right (rules :: [Rule]) ->
       pure [restriction.name | rule <- rules, restriction <- fold rule.functions]
     Left err ->
@@ -102,7 +117,7 @@ loadRestrictedFunctionNames =
 -- | Fail unless the sample defines the declaration.
 -- This keeps negative expectations from passing vacuously
 -- when a declaration is renamed or removed from the sample.
-shouldDefine :: (HasCallStack) => Sample -> Text -> IO ()
+shouldDefine :: (HasCallStack, MonadIO m) => Sample -> Text -> m ()
 shouldDefine sample declName =
   unless (any (T.isPrefixOf (declName <> " ::")) (T.lines sample.source)) . expectationFailure $
     sample.path <> " does not define " <> T.unpack declName
@@ -116,8 +131,10 @@ restrictedFunctionsIn declName sample =
   filter (\idea -> idea.hint == restrictedFunctionHint && declName `elem` idea.decl) sample.ideas
 
 -- | Expect exactly one restricted function warning for the function inside the declaration.
-expectSingleWarning :: (HasCallStack) => Sample -> Text -> Text -> IO Idea
-expectSingleWarning sample declName function = do
+expectSingleWarning
+  :: (HasCallStack, HasSample context) => Text -> Text -> ExampleT context IO Idea
+expectSingleWarning declName function = do
+  sample <- getContext sampleLabel
   sample `shouldDefine` declName
   case filter (\idea -> idea.from == function) (restrictedFunctionsIn declName sample) of
     [idea] -> pure idea
@@ -132,34 +149,39 @@ expectSingleWarning sample declName function = do
 
 -- | Expect the function used inside the declaration to be warned
 -- with a message that contains the fragment.
-shouldWarnFunction :: (HasCallStack) => Sample -> Text -> Text -> Text -> IO ()
-shouldWarnFunction sample declName function fragment = do
-  idea <- expectSingleWarning sample declName function
-  idea.note `shouldSatisfy` any (T.isInfixOf fragment)
+shouldWarnFunction
+  :: (HasCallStack, HasSample context) => Text -> Text -> Text -> ExampleT context IO ()
+shouldWarnFunction declName function fragment = do
+  idea <- expectSingleWarning declName function
+  idea.note `shouldContainPredicate` T.isInfixOf fragment
 
 -- | Expect the function used inside the declaration to be warned with a single message.
 -- hlint concatenates the messages of all matching rules without any separator,
 -- so the message of a function matched by several rules contains the marker more than once.
-shouldWarnFunctionOnce :: (HasCallStack) => Sample -> Text -> Text -> Text -> IO ()
-shouldWarnFunctionOnce sample declName function marker = do
-  idea <- expectSingleWarning sample declName function
+shouldWarnFunctionOnce
+  :: (HasCallStack, HasSample context) => Text -> Text -> Text -> ExampleT context IO ()
+shouldWarnFunctionOnce declName function marker = do
+  idea <- expectSingleWarning declName function
   fmap (T.count marker) idea.note `shouldBe` [1]
 
 -- | Expect no restricted function warning inside the declaration.
-shouldNotWarnFunctionIn :: (HasCallStack) => Sample -> Text -> IO ()
-shouldNotWarnFunctionIn sample declName = do
+shouldNotWarnFunctionIn :: (HasCallStack, HasSample context) => Text -> ExampleT context IO ()
+shouldNotWarnFunctionIn declName = do
+  sample <- getContext sampleLabel
   sample `shouldDefine` declName
   restrictedFunctionsIn declName sample `shouldBe` []
 
 -- | Expect a hint with the given title inside the declaration.
-shouldSuggestIn :: (HasCallStack) => Sample -> Text -> Text -> IO ()
-shouldSuggestIn sample declName hintTitle = do
+shouldSuggestIn :: (HasCallStack, HasSample context) => Text -> Text -> ExampleT context IO ()
+shouldSuggestIn declName hintTitle = do
+  sample <- getContext sampleLabel
   sample `shouldDefine` declName
   filter (\idea -> declName `elem` idea.decl) sample.ideas
-    `shouldSatisfy` any (\idea -> idea.hint == hintTitle)
+    `shouldContainPredicate` (\idea -> idea.hint == hintTitle)
 
 -- | Expect the language extension to be reported as restricted.
-shouldWarnExtension :: (HasCallStack) => Sample -> Text -> IO ()
-shouldWarnExtension sample extension =
+shouldWarnExtension :: (HasCallStack, HasSample context) => Text -> ExampleT context IO ()
+shouldWarnExtension extension = do
+  sample <- getContext sampleLabel
   filter (\idea -> idea.hint == "Avoid restricted extensions") sample.ideas
-    `shouldSatisfy` any (\idea -> ("LANGUAGE " <> extension <> " ") `T.isInfixOf` idea.from)
+    `shouldContainPredicate` (\idea -> ("LANGUAGE " <> extension <> " ") `T.isInfixOf` idea.from)

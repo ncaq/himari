@@ -167,11 +167,31 @@ import Himari.Prelude
 # このプロジェクトのテストや品質保証の基準
 
 このhimariプロジェクトのテストフレームワークには、
-[sydtest: A modern testing framework for Haskell with good defaults and advanced testing features.](https://hackage.haskell.org/package/sydtest)
+[sandwich: Yet another test framework for Haskell](https://hackage.haskell.org/package/sandwich)
 を使用しています。
 
 主要なAPIは
-[Test.Syd](https://hackage.haskell.org/package/sydtest/docs/Test-Syd.html)
+[Test.Sandwich](https://hackage.haskell.org/package/sandwich/docs/Test-Sandwich.html)
 を参照してください。
-sydtestはhspecにAPIを寄せていますが、
+テストモジュールは
+[sandwich-discover](https://codedownio.github.io/sandwich/docs/discovery/)
+で自動的に集めています。
+`test/Spec`以下に置いたモジュールは全てテストとして扱われるので、
+`tests :: TopSpec`をexportしてください。
+テストではない補助のモジュールは`test/Spec`の外に置いてください。
+
+sandwichはhspecにAPIを寄せていますが、
 あくまで違うライブラリであることに注意してください。
+特に以下の点がhspecと異なります。
+
+- `shouldSatisfy`や`shouldReturn`はありません。
+  `shouldBeJust`や`shouldContainPredicate`のような、
+  値の中身を検査する関数を使ってください
+- `shouldBe`などの関数にはfixity宣言がありません。
+  右辺に演算子を含む式を書く時は括弧で囲むか、
+  変数に束縛してから比較してください
+- テストの間で値を共有するには`introduce`で導入して、
+  `getContext`で取り出します
+- QuickCheckのプロパティは、
+  [sandwich-quickcheck](https://hackage.haskell.org/package/sandwich-quickcheck)
+  の`introduceQuickCheck`の中で`prop`を使って定義します
