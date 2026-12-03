@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  nix-flake-check:
-    name: nix-flake-check
+  nix-fast-build:
+    name: nix-fast-build
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +32,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ncaq/nix-composite-action@e6c90d381dfec65ab27193cb8f04559a229f5c04 # v4.0.0
-      - run: nix flake check
+      # `nix flake check`より速いので`nix-fast-build`で`checks`をビルドします。
+      # 速くなる理由と仕組みは`flake.nix`の`nix-fast-build`のコメントにあります。
+      # `--option eval-cache false`は、
+      # 並列に評価すると評価キャッシュのSQLiteが取り合いになって警告が出るのを避けます。
+      # `--skip-cached`は、バイナリキャッシュにあるものを取得せずに飛ばします。
+      # `--no-nom`は、CIのログでも崩れない表示にします。
+      # `--eval-workers 2`は、評価を並列に行うワーカーの数です。
+      # 既定ではCPUのスレッドと同じ数だけ起動しますが、
+      # ワーカーは1つあたり約2GiBのメモリを使います。
+      # macOSのランナーはCPUが3つでメモリが7GBなので、
+      # 既定のままではワーカー3つで約7GiBを使い、メモリが足りなくなります。
+      - run: nix run '.#nix-fast-build' -- --option eval-cache false --skip-cached --no-nom --eval-workers 2
 
   windows:
     name: windows
@@ -45,7 +56,7 @@ jobs:
         with:
           persist-credentials: false
       # バージョンは一つに絞られてしまいますが、
-      # 他のnix-flake-checkジョブで十分カバーできているので問題ありません。
+      # 他のnix-fast-buildジョブで十分カバーできているので問題ありません。
       - name: Extract GHC version from cabal.project
         id: ghc
         shell: bash
