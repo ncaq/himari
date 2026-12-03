@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  nix-flake-check:
-    name: nix-flake-check
+  nix-fast-build:
+    name: nix-fast-build (${{ matrix.os }}, ${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:
@@ -22,6 +22,22 @@ jobs:
           - ubuntu-26.04 # x86_64-linux
           - ubuntu-26.04-arm # aarch64-linux
           - macos-26 # aarch64-darwin
+        # stackageのスナップショットでの検証は別のジョブに分けます。
+        # stackageのプロジェクトはIFDを順番に辿るので評価だけで数分かかり、
+        # 依存関係も他の検証とは別のバージョンの組み合わせでビルドするためです。
+        # 同じジョブにすると他の検証がその間待たされます。
+        target:
+          - main
+          - stackage
+        # ジョブごとに評価する`checks`を`nix-fast-build`の`--select`で振り分けます。
+        # `main`は`stackage`に振り分けたもの以外の全てです。
+        # stackageの検証を増やした時に振り分け忘れても、
+        # `main`で検証されるので検証から漏れることはありません。
+        include:
+          - target: main
+            select: 'checks: removeAttrs checks [ "himari-stackage-nightly-test" ]'
+          - target: stackage
+            select: "checks: { inherit (checks) himari-stackage-nightly-test; }"
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read # Read repository contents
@@ -32,7 +48,24 @@ jobs:
         with:
           persist-credentials: false
       - uses: ncaq/nix-composite-action@e6c90d381dfec65ab27193cb8f04559a229f5c04 # v4.0.0
-      - run: nix flake check
+      # `nix flake check`より速いので`nix-fast-build`で`checks`をビルドします。
+      # 速くなる理由と仕組みは`flake.nix`の`nix-fast-build-wrapper`のコメントにあります。
+      # `--option eval-cache false`は、
+      # 並列に評価すると評価キャッシュのSQLiteが取り合いになって警告が出るのを避けます。
+      # `--skip-cached`は、バイナリキャッシュにあるものを取得せずに飛ばします。
+      # `--no-nom`は、CIのログでも崩れない表示にします。
+      # `--eval-workers 2`は、評価を並列に行うワーカーの数です。
+      # 既定ではCPUのスレッドと同じ数だけ起動しますが、
+      # ワーカーは1つあたり約2GiBのメモリを使います。
+      # macOSのランナーはCPUが3つでメモリが7GBなので、
+      # 既定のままではワーカー3つで約7GiBを使い、メモリが足りなくなります。
+      # `--select`は、評価する`checks`を絞り込む関数です。
+      - run: >-
+          nix run '.#nix-fast-build' --
+          --option eval-cache false --skip-cached --no-nom --eval-workers 2
+          --select "$SELECT"
+        env:
+          SELECT: ${{ matrix.select }}
 
   windows:
     name: windows
@@ -45,7 +78,7 @@ jobs:
         with:
           persist-credentials: false
       # バージョンは一つに絞られてしまいますが、
-      # 他のnix-flake-checkジョブで十分カバーできているので問題ありません。
+      # 他のnix-fast-buildジョブで十分カバーできているので問題ありません。
       - name: Extract GHC version from cabal.project
         id: ghc
         shell: bash

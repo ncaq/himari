@@ -149,6 +149,9 @@
                 # GitHub関連ツール。
                 gh
 
+                # Nix関連ツール。
+                final.nix-fast-build-wrapper
+
                 # Dhall関連ツール。
                 dhall
                 dhall-docs
@@ -255,6 +258,57 @@
             };
             vendorHash = "sha256-b0cTP7aIh26/E9BvG6aGnpktmFmL49Nb8t4AhWvZzP8=";
           };
+          # このリポジトリの`checks`をビルドするための`nix-fast-build`のラッパーです。
+          # CIでは`nix flake check`の代わりに実行します。
+          # 開発環境にも入れているので、
+          # 開発環境の中で`nix-fast-build`を実行するとこのラッパーが使われます。
+          # `nix flake check`は`checks`の他に`devShells`なども評価しますが、
+          # `nix-fast-build`は`checks`だけを評価するのでその分早く終わります。
+          # キャッシュ済みのものは取得せずに飛ばせて、
+          # 評価が済んだものから順にビルドを始められる点も速さに効いています。
+          nix-fast-build-wrapper =
+            let
+              # flakeの`nixConfig`を`--option 名前 値`の並びにしたものです。
+              # `nix-fast-build`はまず`nix-eval-jobs`でflakeを評価して、
+              # その結果のderivationのパスを`nix build`に渡してビルドします。
+              # `nix-eval-jobs`はflakeを読むので`nixConfig`も適用されますが、
+              # `nix build`はパスを受け取るだけなので`nixConfig`は適用されません。
+              # CIのNixにはcache.nixos.orgと、
+              # niks3-actionが追加するniks3のバイナリキャッシュしか設定されていません。
+              # そのためビルドの時に`cache.iog.io`などのバイナリキャッシュが使われず、
+              # そこから取れるはずのものまで手元でビルドすることになります。
+              # `--option`で渡すと評価とビルドの両方に適用されます。
+              # `nixConfig`は値を直接書いた属性集合なので、
+              # このファイル自身をimportしても`outputs`を評価せずに取り出せます。
+              nixConfigOptions = final.lib.concatLists (
+                final.lib.mapAttrsToList (name: value: [
+                  "--option"
+                  name
+                  (
+                    if builtins.isList value then
+                      builtins.concatStringsSep " " value
+                    else if builtins.isBool value then
+                      final.lib.boolToString value
+                    else
+                      toString value
+                  )
+                ]) (import ./flake.nix).nixConfig
+              );
+            in
+            final.writeShellApplication {
+              name = "nix-fast-build";
+              runtimeInputs = [ prev.nix-fast-build ];
+              # 評価するのは今のシステムの`checks`だけにします。
+              # haskell.nixはIFDを使うので、評価の途中でビルドが必要になります。
+              # 他のシステムの`checks`まで評価すると、
+              # このマシンではビルドできないIFDにぶつかって失敗するためです。
+              text = ''
+                exec nix-fast-build \
+                  --flake ".#checks.${final.stdenv.hostPlatform.system}" \
+                  ${final.lib.escapeShellArgs nixConfigOptions} \
+                  "$@"
+              '';
+            };
         })
       ];
     in
@@ -349,6 +403,8 @@
               '';
           # `haskell.nix`の生成したパッケージとその他のものをまとめます。
           packages = flake.packages // {
+            # CIから`nix run '.#nix-fast-build'`で実行できるようにします。
+            nix-fast-build = pkgs.nix-fast-build-wrapper;
             inherit
               himari-stackage-nightly
               himari-nixpkgs
@@ -459,13 +515,19 @@
           };
 
           checks =
-            # テストがないパッケージもビルドしてエラーを検出する。
-            # テストの実行パッケージを後に書くことで上書き。
-            packages
-            // flake.checks
-            // {
-              inherit himari-stackage-nightly-test hlint-yaml-up-to-date;
-            };
+            # stackageのライブラリは`himari-stackage-nightly-test`がビルドの依存に含むので外します。
+            # stackageのプロジェクトはIFDを順番に辿るので評価に時間がかかります。
+            # ライブラリとテストを別々のチェックにすると、
+            # `nix-fast-build`の評価のワーカーが同じ評価を同時に行って両方とも塞がってしまいます。
+            builtins.removeAttrs (
+              # テストがないパッケージもビルドしてエラーを検出する。
+              # テストの実行パッケージを後に書くことで上書き。
+              packages
+              // flake.checks
+              // {
+                inherit himari-stackage-nightly-test hlint-yaml-up-to-date;
+              }
+            ) [ "himari-stackage-nightly" ];
 
           inherit packages;
 
