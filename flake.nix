@@ -515,13 +515,19 @@
           };
 
           checks =
-            # テストがないパッケージもビルドしてエラーを検出する。
-            # テストの実行パッケージを後に書くことで上書き。
-            packages
-            // flake.checks
-            // {
-              inherit himari-stackage-nightly-test hlint-yaml-up-to-date;
-            };
+            # stackageのライブラリは`himari-stackage-nightly-test`がビルドの依存に含むので外します。
+            # stackageのプロジェクトはIFDを順番に辿るので評価に時間がかかります。
+            # ライブラリとテストを別々のチェックにすると、
+            # `nix-fast-build`の評価のワーカーが同じ評価を同時に行って両方とも塞がってしまいます。
+            builtins.removeAttrs (
+              # テストがないパッケージもビルドしてエラーを検出する。
+              # テストの実行パッケージを後に書くことで上書き。
+              packages
+              // flake.checks
+              // {
+                inherit himari-stackage-nightly-test hlint-yaml-up-to-date;
+              }
+            ) [ "himari-stackage-nightly" ];
 
           inherit packages;
 
