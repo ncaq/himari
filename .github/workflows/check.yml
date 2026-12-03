@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   nix-fast-build:
-    name: nix-fast-build
+    name: nix-fast-build (${{ matrix.os }}, ${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:
@@ -22,6 +22,22 @@ jobs:
           - ubuntu-26.04 # x86_64-linux
           - ubuntu-26.04-arm # aarch64-linux
           - macos-26 # aarch64-darwin
+        # stackageのスナップショットでの検証は別のジョブに分けます。
+        # stackageのプロジェクトはIFDを順番に辿るので評価だけで数分かかり、
+        # 依存関係も他の検証とは別のバージョンの組み合わせでビルドするためです。
+        # 同じジョブにすると他の検証がその間待たされます。
+        target:
+          - main
+          - stackage
+        # ジョブごとに評価する`checks`を`nix-fast-build`の`--select`で振り分けます。
+        # `main`は`stackage`に振り分けたもの以外の全てです。
+        # stackageの検証を増やした時に振り分け忘れても、
+        # `main`で検証されるので検証から漏れることはありません。
+        include:
+          - target: main
+            select: 'checks: removeAttrs checks [ "himari-stackage-nightly-test" ]'
+          - target: stackage
+            select: "checks: { inherit (checks) himari-stackage-nightly-test; }"
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read # Read repository contents
@@ -43,7 +59,13 @@ jobs:
       # ワーカーは1つあたり約2GiBのメモリを使います。
       # macOSのランナーはCPUが3つでメモリが7GBなので、
       # 既定のままではワーカー3つで約7GiBを使い、メモリが足りなくなります。
-      - run: nix run '.#nix-fast-build' -- --option eval-cache false --skip-cached --no-nom --eval-workers 2
+      # `--select`は、評価する`checks`を絞り込む関数です。
+      - run: >-
+          nix run '.#nix-fast-build' --
+          --option eval-cache false --skip-cached --no-nom --eval-workers 2
+          --select "$SELECT"
+        env:
+          SELECT: ${{ matrix.select }}
 
   windows:
     name: windows
