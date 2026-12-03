@@ -12,7 +12,8 @@ concurrency:
 
 jobs:
   # 開発ツール(devShell)をビルドしてキャッシュに補充するジョブ。
-  # `nix flake check`はチェックに必要なderivationしかビルドしないため、
+  # checkワークフローは`nix-fast-build`で`checks`だけを評価してビルドし、
+  # `devShells`は評価もビルドもしないため、
   # `nix develop`で入る開発環境のツール群はキャッシュされません。
   # このライブラリを使う人が貧弱な環境でも開発環境を高速にセットアップできるように、
   # ここで明示的にビルドしてpost-build-hook経由でキャッシュにpushします。
