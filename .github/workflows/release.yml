@@ -77,7 +77,7 @@ jobs:
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: ncaq/nix-composite-action@93d0e0421dc7cbcdb52fb779b91e4726019be222 # v4.3.0
+      - uses: ncaq/nix-composite-action@a1ae154968e9b2bbbefa6f0aabaa00b264ffcf04 # v4.3.1
         if: steps.check_tag.outputs.skip != 'true'
       - name: Build sdist
         if: steps.check_tag.outputs.skip != 'true'
