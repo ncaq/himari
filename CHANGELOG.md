@@ -11,6 +11,12 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- Document in the README how to start a new project
+  from the Nix flake templates `haskell-himari` and `haskell-nix-himari`
+  of [ncaq/nix-templates](https://github.com/ncaq/nix-templates)
+
 ### Changed
 
 - Document the compatibility policy in the README.
