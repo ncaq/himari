@@ -65,6 +65,12 @@ import Himari.Prelude.Safe as Export
 import Himari.Prelude.Type as Export
 import Numeric as Export
 import Numeric.Natural as Export
+import System.Exit as Export
+
+-- 'catchIOError' and 'tryIOError' are fixed to 'IO'.
+-- 'catchIOError' of "Control.Monad.Catch" is exported instead.
+-- Use 'tryIO' of "UnliftIO" re-exported by "Himari.Prelude" instead of 'tryIOError'.
+import System.IO.Error as Export hiding (catchIOError, tryIOError)
 import Text.Pretty.Simple as Export
 import Text.Show as Export
 import UnliftIO.Environment as Export

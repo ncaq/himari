@@ -64,6 +64,8 @@ reexports:
   - module Himari.SafePrelude exports "base" Numeric
   - module Himari.SafePrelude exports "base" Numeric.Natural
   - module Himari.SafePrelude exports "base" Prelude
+  - module Himari.SafePrelude exports "base" System.Exit
+  - module Himari.SafePrelude exports "base" System.IO.Error
   - module Himari.SafePrelude exports "base" Text.Show
   - module Himari.SafePrelude exports "convertible" Data.Convertible
   - module Himari.SafePrelude exports "data-default" Data.Default

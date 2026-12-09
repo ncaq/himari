@@ -11,6 +11,16 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- Re-export `System.Exit` in `Himari.SafePrelude`,
+  such as `exitWith`, `exitFailure`, and `exitSuccess`
+- Re-export `System.IO.Error` in `Himari.SafePrelude`,
+  such as `isDoesNotExistError` and `isPermissionError`,
+  hiding `catchIOError` and `tryIOError` that are fixed to `IO`.
+  `catchIOError` of `Control.Monad.Catch` is still exported,
+  and `tryIO` of `UnliftIO` is available through `Himari.Prelude`
+
 ### Changed
 
 - Document the compatibility policy in the README.
