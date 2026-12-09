@@ -11,8 +11,17 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `logActionWithMinLevel` in `Himari.Logger`,
+  which turns a `LogAction` into one that outputs only logs at or above the given level
+
 ### Changed
 
+- Breaking change: `runSimpleEnv` and `mkSimpleEnv` now output only logs of `LevelInfo` and above,
+  and silently drop `LevelDebug` logs.
+  To output debug logs as before, pass `defaultLogAction` to `runSimpleEnvWith`.
+  `defaultLogAction` itself still outputs logs of all levels
 - Document the compatibility policy in the README.
   Changes that silently alter runtime behavior,
   or that force many design changes on applications, are breaking changes.
