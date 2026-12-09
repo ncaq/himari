@@ -77,7 +77,11 @@
         (final: prev: {
           project = final.haskell-nix.cabalProject' {
             src = cabalFileset final.lib;
-            compiler-nix-name = ghc-version;
+            # `flake.variants`で別のGHCバージョンに上書きできるように、
+            # 優先度を下げておきます。
+            # 通常の優先度で書くと`variants`の`mkDefault`より強くなり、
+            # 全てのvariantがこのGHCバージョンでビルドされてしまいます。
+            compiler-nix-name = final.lib.mkDefault ghc-version;
             modules = [
               # `nix flake check`レベルではcabalの警告をエラーとして扱います。
               # ライブラリの問題ない範囲の不一致とか考えるとcabalの警告はエラーにしないべきですが、
@@ -115,12 +119,26 @@
             # サポート方針としてはサポートできるものは基本的にサポートしていきます。
             # あまりにも古かったり、ビルドが何かしらの問題で出来ないものは除外します。
             flake.variants = {
-              ghc9102.compiler-nix-name = final.lib.mkDefault "ghc9102"; # GHC 9.10.2
-              ghc9103.compiler-nix-name = final.lib.mkDefault "ghc9103"; # GHC 9.10.3
-              ghc9122.compiler-nix-name = final.lib.mkDefault "ghc9122"; # GHC 9.12.2
-              ghc9123.compiler-nix-name = final.lib.mkDefault "ghc9123"; # GHC 9.12.3
+              ghc9102.compiler-nix-name = "ghc9102"; # GHC 9.10.2
+              ghc9103.compiler-nix-name = "ghc9103"; # GHC 9.10.3
+              # GHC 9.12.2はhaskell.nixのバイナリキャッシュに無く、
+              # ソースからのビルドもhaddockのリンクで失敗するため除外します。
+              # `ghc_unique_counter64`が多重定義になります。
+              ghc9123.compiler-nix-name = "ghc9123"; # GHC 9.12.3
               # 9.12.4はデフォルト選択なので省略。
-              ghc9141.compiler-nix-name = final.lib.mkDefault "ghc9141"; # GHC 9.14.1
+              # GHC 9.14.1
+              ghc9141 = {
+                compiler-nix-name = "ghc9141";
+                # テストのビルドツールのhlintがGHC 9.14にまだ対応していないので、
+                # ライブラリとexampleのビルドだけを検査します。
+                # hlint 3.10が依存する`ghc-lib-parser`は`base <4.22`を要求します。
+                configureArgs = "--disable-tests --disable-benchmarks";
+                # haskell-language-serverなどもGHC 9.14に対応していないので、
+                # 開発には使わないこのvariantのシェルからはツールを外します。
+                # `nix flake check`はシェルも評価するので、
+                # 外さないとツールの依存解決で失敗します。
+                shell.tools = final.lib.mkForce { };
+              };
             };
             shell = {
               tools = {
