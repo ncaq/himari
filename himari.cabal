@@ -160,6 +160,7 @@ test-suite himari-test
     Spec
     Spec.Himari.CharSpec
     Spec.Himari.Env.SimpleSpec
+    Spec.Himari.LoggerSpec
     Spec.Himari.Prelude.FunctorSpec
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec

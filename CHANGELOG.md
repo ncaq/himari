@@ -11,6 +11,14 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `reportExitFailure` export in `Himari.Logger`,
+  which logs an expected exception with `displayException` at the error level
+  and then throws `ExitFailure 1`.
+  Pass it to `handle` at the exit of a command to turn expected failures into an exit code,
+  stacking `handle` once per exception type
+
 ### Changed
 
 - Document the compatibility policy in the README.
