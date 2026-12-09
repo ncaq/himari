@@ -11,6 +11,15 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- Re-export the modules that the hlint rules import qualified with a fixed alias,
+  such as `Data.Text`, `Data.ByteString`, and `Data.Map.Strict`,
+  under their original names with Cabal's `reexported-modules`.
+  Projects no longer need `text`, `bytestring`, `containers`, `unordered-containers`,
+  `aeson`, or `vector` in `build-depends` only to import these modules.
+  Projects that keep depending on those packages directly do not get ambiguous modules
+
 ### Changed
 
 - Document the compatibility policy in the README.
