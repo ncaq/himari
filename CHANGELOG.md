@@ -11,6 +11,15 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `Himari.Time` module with `nominalDiffTimeToMicroseconds`,
+  which converts a `NominalDiffTime` to an `Int` of microseconds
+  for `threadDelay`, `timeout`, and the retry policies of `UnliftIO.Retry`,
+  so that a length of time can be written in seconds.
+  It rounds up fractions finer than a microsecond,
+  turns negative lengths into 0, and saturates lengths too long for `Int` at `maxBound`
+
 ### Changed
 
 - Document the compatibility policy in the README.

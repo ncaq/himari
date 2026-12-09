@@ -139,6 +139,7 @@ library
     Himari.Prelude.TypeLevel
     Himari.Prelude.UUID
     Himari.SafePrelude
+    Himari.Time
 
 test-suite himari-test
   import: basic
@@ -161,6 +162,7 @@ test-suite himari-test
     Spec.Himari.CharSpec
     Spec.Himari.Env.SimpleSpec
     Spec.Himari.Prelude.FunctorSpec
+    Spec.Himari.TimeSpec
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec
     Spec.HlintReexportSpec

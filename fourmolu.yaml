@@ -15,6 +15,7 @@ reexports:
   - module Himari exports "himari" Himari.Env.Simple
   - module Himari exports "himari" Himari.Logger
   - module Himari exports "himari" Himari.Prelude
+  - module Himari exports "himari" Himari.Time
 
   # Himari.Prelude → 外部モジュール
   - module Himari.Prelude exports "base" Data.Coerce
