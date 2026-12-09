@@ -69,7 +69,6 @@ reexports:
   - module Himari.SafePrelude exports "data-default" Data.Default
   - module Himari.SafePrelude exports "deepseq" Control.DeepSeq
   - module Himari.SafePrelude exports "hashable" Data.Hashable
-  - module Himari.SafePrelude exports "lens" Control.Lens
   - module Himari.SafePrelude exports "monad-logger" Control.Monad.Logger
   - module Himari.SafePrelude exports "mtl" Control.Monad.Cont
   - module Himari.SafePrelude exports "mtl" Control.Monad.Reader
@@ -96,6 +95,7 @@ reexports:
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Data
   - module Himari.SafePrelude exports "himari" Himari.Prelude.FilePath
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Generics
+  - module Himari.SafePrelude exports "himari" Himari.Prelude.Lens
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Monoid
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Safe
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Type
@@ -120,6 +120,9 @@ reexports:
 
   # Himari.Prelude.Generics → 外部モジュール
   - module Himari.Prelude.Generics exports "base" GHC.Generics
+
+  # Himari.Prelude.Lens → 外部モジュール
+  - module Himari.Prelude.Lens exports "lens" Control.Lens
 
   # Himari.Prelude.Safe → 外部モジュール
   - module Himari.Prelude.Safe exports "safe" Safe

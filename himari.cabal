@@ -132,6 +132,7 @@ library
     Himari.Prelude.FilePath
     Himari.Prelude.Generics
     Himari.Prelude.Here
+    Himari.Prelude.Lens
     Himari.Prelude.Monoid
     Himari.Prelude.Process
     Himari.Prelude.Safe

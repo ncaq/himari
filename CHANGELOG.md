@@ -18,6 +18,19 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- Document in the README the criterion for hiding re-exported names:
+  hide names that are both common enough to conflict with popular libraries
+  and rarely used directly
+
+### Removed
+
+- Hide `Context` and `argument` of `Control.Lens` from the re-exports,
+  which conflict with `Context` of Hakyll and `argument` of optparse-applicative.
+  `Control.Lens` is now re-exported through the new submodule `Himari.Prelude.Lens`.
+  Import them from `Control.Lens` explicitly if needed
+- `Himari.Prelude.Casing`: Hide `Identifier` of `Text.Casing`,
+  which conflicts with `Identifier` of Hakyll.
+  Import it from `Text.Casing` explicitly if needed
 
 ## [1.1.6.4] - 2026-12-02
 
