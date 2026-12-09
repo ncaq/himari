@@ -57,6 +57,136 @@
             ./README.md
           ];
         };
+      # 利用側のプロジェクトにコピーしてもらう設定ファイルです。
+      # キーはコピー先のファイルの名前です。
+      # ファイルごとに名前を指定してストアにコピーします。
+      # Nixのバージョンによっては`.hlint.yaml`のようにドットで始まる名前をストアパスに使えないためです。
+      # ファイルごとにストアパスを分けると、
+      # 利用側の検査がこのリポジトリのソース全体に依存しなくなる利点もあります。
+      configFiles = {
+        ".hlint.yaml" = builtins.path {
+          path = ./.hlint.yaml;
+          name = "himari-hlint.yaml";
+        };
+        "fourmolu.yaml" = builtins.path {
+          path = ./fourmolu.yaml;
+          name = "himari-fourmolu.yaml";
+        };
+      };
+      # 利用側の手元のコピーを`configFiles`で上書きするコマンドを作ります。
+      # 利用側のflakeの`apps`に入れて、`nix run .#update-himari-config`のように実行します。
+      # 引数は利用側のnixpkgsです。
+      # himariのflakeの`apps`には置きません。
+      # `nix run`は`apps`でappを見つけた後も`packages`の同じ名前の属性を探すので、
+      # haskell.nixの出力を含む`packages`の評価にIFDでのcabalの依存解決が必要になり、
+      # 設定ファイルを書き換えるだけのためにGHCの取得を待つことになるためです。
+      # 利用側のflakeに置けば、評価するのは利用側のflakeとこの関数だけで済みます。
+      #
+      # 引数を省略すると全ての設定ファイルを更新して、
+      # 引数にファイルの名前を並べるとそのファイルだけを更新します。
+      # Gitのリポジトリのルートに書き出すので、どのディレクトリから実行しても同じ場所を更新します。
+      # 書き出した後に整形はしません。
+      # 利用側のフォーマッターで整形すると`mkConfigFilesCheck`の検査で一致しなくなるためです。
+      # コミットもしません。差分を確かめてから人がコミットの単位を決めるためです。
+      mkConfigFilesUpdate =
+        pkgs:
+        let
+          inherit (pkgs) lib;
+        in
+        pkgs.writeShellApplication {
+          name = "update-himari-config";
+          runtimeInputs = with pkgs; [
+            coreutils
+            git
+          ];
+          text = ''
+            declare -A sources=(
+              ${lib.concatStrings (
+                lib.mapAttrsToList (name: source: "[${lib.escapeShellArg name}]=${source}\n") configFiles
+              )}
+            )
+            names=(${lib.escapeShellArgs (builtins.attrNames configFiles)})
+            usage() {
+              echo "Usage: update-himari-config [FILE...]"
+              echo "Overwrite the config files at the root of the Git repository with those of himari."
+              echo "Without FILE, all of the following files are updated: ''${names[*]}"
+            }
+            if [ "$#" -eq 0 ]; then
+              set -- "''${names[@]}"
+            fi
+            # 1つでも知らない名前があれば、どのファイルも書き換えずに終了します。
+            for name in "$@"; do
+              case "$name" in
+                -h | --help)
+                  usage
+                  exit 0
+                  ;;
+              esac
+              if [ -z "''${sources[$name]+set}" ]; then
+                echo "Unknown config file: $name" >&2
+                usage >&2
+                exit 1
+              fi
+            done
+            root="$(git rev-parse --show-toplevel)"
+            for name in "$@"; do
+              # ストアのファイルは読み取り専用なので、利用側で編集できる権限で書き出します。
+              install -m 644 "''${sources[$name]}" "$root/$name"
+              echo "Updated: $root/$name"
+            done
+          '';
+        };
+      # 利用側の手元のコピーが`configFiles`と一致することを検査するderivationを作ります。
+      # 利用側のflakeの`checks`に入れて使います。
+      # 最初の引数は利用側のnixpkgsです。
+      # 次の引数は`configFiles`のキーから手元のコピーへの属性集合で、検査するファイルだけを渡します。
+      # 内容をバイト単位で比べるので、
+      # 独自の設定をマージしたファイルや、利用側のフォーマッターで整形したファイルは一致しません。
+      mkConfigFilesCheck =
+        pkgs: copies:
+        let
+          inherit (pkgs) lib;
+          names = builtins.attrNames copies;
+          unknownNames = builtins.filter (name: !(builtins.hasAttr name configFiles)) names;
+          # パスはストアにコピーする時にファイル名をストアパスの名前に使うので、
+          # `configFiles`と同じ理由で名前を指定してコピーします。
+          # derivationの出力のような文字列はそのまま使います。
+          toStorePath =
+            name: copy:
+            if builtins.isPath copy then
+              builtins.path {
+                path = copy;
+                name = "copy-of-${name}";
+              }
+            else
+              copy;
+          # 差分は手元のコピーから見たものにして、更新すると何が変わるかを示します。
+          compare = name: copy: ''
+            if ! diff -u \
+              --label ${lib.escapeShellArg name} \
+              --label ${lib.escapeShellArg "himari/${name}"} \
+              ${toStorePath name copy} ${configFiles.${name}}; then
+              failed+=(${lib.escapeShellArg name})
+            fi
+          '';
+        in
+        if names == [ ] then
+          throw "mkConfigFilesCheck: 検査する設定ファイルを1つ以上指定してください。"
+        else if unknownNames != [ ] then
+          throw "mkConfigFilesCheck: 未知の設定ファイルです: ${toString unknownNames}。指定できるのは次のファイルです: ${toString (builtins.attrNames configFiles)}"
+        else
+          pkgs.runCommand "himari-config-files-check" { } ''
+            failed=()
+            ${lib.concatStrings (lib.mapAttrsToList compare copies)}
+            if [ "''${#failed[@]}" -ne 0 ]; then
+              echo "himariの設定ファイルと一致しません: ''${failed[*]}" >&2
+              echo "mkConfigFilesUpdateで作ったコマンドで更新してください。" >&2
+              echo "READMEの例の通りにappを追加している場合は、以下のコマンドで更新できます。" >&2
+              echo "nix run .#update-himari-config -- ''${failed[*]}" >&2
+              exit 1
+            fi
+            touch "$out"
+          '';
       overlays = [
         haskellNix.overlay
         (
@@ -323,6 +453,13 @@
         "x86_64-linux"
       ];
 
+      # 利用側のflakeから設定ファイルを参照、更新、検査するための出力です。
+      # システムに依存しないので`perSystem`の外に置きます。
+      # haskell.nixを評価せずに使えます。
+      flake.lib = {
+        inherit configFiles mkConfigFilesCheck mkConfigFilesUpdate;
+      };
+
       perSystem =
         { system, config, ... }:
         let
@@ -330,6 +467,10 @@
             inherit system overlays;
             inherit (haskellNix) config;
           };
+          # haskell.nixのoverlayを適用していないnixpkgsです。
+          # 利用側に提供する関数の検査に使います。
+          # 利用側では普通のnixpkgsを渡すので、同じ条件で検査するためです。
+          nixpkgsPackages = nixpkgs.legacyPackages.${system};
           flake = pkgs.project.flake { };
           # stackageのスナップショットでビルドしたhimariライブラリ。
           himari-stackage-nightly = pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.library;
@@ -404,6 +545,62 @@
               }
               ''
                 generate-hlint --project-root "$src" --check
+                touch "$out"
+              '';
+          # `mkConfigFilesCheck`が、himariの設定ファイルと同じコピーを受け入れて、
+          # 内容の違うコピーを差分と更新の方法を示して拒否することを検査します。
+          config-files-check-test =
+            let
+              accepted = mkConfigFilesCheck nixpkgsPackages {
+                ".hlint.yaml" = ./.hlint.yaml;
+                "fourmolu.yaml" = ./fourmolu.yaml;
+              };
+              rejected = nixpkgsPackages.testers.testBuildFailure (
+                mkConfigFilesCheck nixpkgsPackages {
+                  "fourmolu.yaml" = nixpkgsPackages.writeText "stale-fourmolu.yaml" "indentation: 4\n";
+                }
+              );
+            in
+            nixpkgsPackages.runCommand "config-files-check-test" { } ''
+              # 受け入れる検査が成功することは、この参照によって依存としてビルドされることで確かめます。
+              : ${accepted}
+              log=${rejected}/testBuildFailure.log
+              grep -F -- '-indentation: 4' "$log"
+              grep -F -- '+indentation: 2' "$log"
+              grep -F -- 'update-himari-config -- fourmolu.yaml' "$log"
+              touch "$out"
+            '';
+          # `mkConfigFilesUpdate`で作ったコマンドが、
+          # 指定したファイルだけをGitのリポジトリのルートに書き出すことを検査します。
+          config-files-update-test =
+            nixpkgsPackages.runCommand "config-files-update-test"
+              {
+                nativeBuildInputs = [
+                  (mkConfigFilesUpdate nixpkgsPackages)
+                  nixpkgsPackages.git
+                ];
+              }
+              ''
+                export HOME="$TMPDIR"
+                mkdir -p project/sub
+                cd project
+                git init --quiet
+                printf 'stale\n' > .hlint.yaml
+                # サブディレクトリから実行してもリポジトリのルートに書き出すことを確かめます。
+                (cd sub && update-himari-config fourmolu.yaml)
+                cmp fourmolu.yaml ${configFiles."fourmolu.yaml"}
+                grep -qx stale .hlint.yaml
+                test ! -e sub/fourmolu.yaml
+                # 引数を省略すると全てのファイルを更新します。
+                (cd sub && update-himari-config)
+                cmp .hlint.yaml ${configFiles.".hlint.yaml"}
+                test -w .hlint.yaml
+                # 知らない名前が混ざっていたら、どのファイルも書き換えません。
+                printf 'stale\n' > .hlint.yaml
+                if update-himari-config .hlint.yaml unknown.yaml; then
+                  exit 1
+                fi
+                grep -qx stale .hlint.yaml
                 touch "$out"
               '';
           # `haskell.nix`の生成したパッケージとその他のものをまとめます。
@@ -533,6 +730,8 @@
                 inherit
                   himari-stackage-nightly-test
                   generated-files-up-to-date
+                  config-files-check-test
+                  config-files-update-test
                   ;
               }
             ) [ "himari-stackage-nightly" ];

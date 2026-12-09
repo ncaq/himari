@@ -189,6 +189,76 @@ himari自身のcabalファイルは、
 Safe Haskellを使わないプロジェクトでは、
 一覧の通りに有効にして問題ありません。
 
+### 設定ファイルをhimariの更新に追従させる
+
+コピーした設定ファイルは、
+himariを更新しても自動では変わりません。
+himariを更新したら設定ファイルも更新してください。
+
+Nixのflakeを使っているプロジェクトでは、
+himariのflakeの`lib`が提供する関数で、
+設定ファイルの更新と検査ができます。
+`lib`はhaskell.nixを評価せずに使えるので、
+GHCのビルドやダウンロードは発生しません。
+
+flakeのinputにhimariを追加します。
+
+```nix
+inputs.himari.url = "github:ncaq/himari/v1.1.6.4";
+```
+
+[flake-parts](https://flake.parts/)の`perSystem`では、
+以下のように更新のコマンドと検査を追加します。
+
+```nix
+perSystem =
+  { pkgs, ... }:
+  {
+    apps.update-himari-config = {
+      type = "app";
+      program = pkgs.lib.getExe (inputs.himari.lib.mkConfigFilesUpdate pkgs);
+    };
+    checks.himari-config-files = inputs.himari.lib.mkConfigFilesCheck pkgs {
+      ".hlint.yaml" = ./.hlint.yaml;
+      "fourmolu.yaml" = ./fourmolu.yaml;
+    };
+  };
+```
+
+以下のコマンドで、
+Gitのリポジトリのルートにある設定ファイルを、
+inputでロックしているバージョンのhimariのものに上書きします。
+
+```console
+nix run .#update-himari-config
+```
+
+引数にファイルの名前を並べると、
+そのファイルだけを更新します。
+独自の設定をマージしたファイルは、
+上書きせずに差分を見て手でマージしてください。
+
+```console
+nix run .#update-himari-config -- .hlint.yaml
+```
+
+`mkConfigFilesCheck`は、
+手元の設定ファイルがinputでロックしているバージョンのhimariのものと一致することを検査します。
+一致しない場合は、
+差分と更新のコマンドを表示して失敗します。
+himariのinputを更新した時に、
+設定ファイルの更新を忘れていれば`nix flake check`で気が付けます。
+
+内容をバイト単位で比べるので、
+独自の設定をマージしたファイルは検査の対象から外してください。
+フォーマッターが設定ファイルを書き換える場合も一致しなくなるので、
+設定ファイルをフォーマッターの対象から外してください。
+設定ファイルそのものは`inputs.himari.lib.configFiles`で参照できます。
+
+himariのflakeの`apps`には更新のコマンドを置いていません。
+`nix run`はappを探す時にhimariのflakeの`packages`も評価するので、
+haskell.nixの評価が必要になってしまうためです。
+
 ### AIエージェント向けのプラグイン
 
 himariとAIエージェントを組み合わせて開発する時には、

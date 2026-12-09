@@ -13,6 +13,11 @@ See the compatibility policy in the
 
 ### Added
 
+- `lib.configFiles`, `lib.mkConfigFilesCheck`, and `lib.mkConfigFilesUpdate` flake outputs.
+  Projects using Nix flakes can check in their `checks`
+  that their copies of `.hlint.yaml` and `fourmolu.yaml` match those of the locked himari,
+  and overwrite the copies with a command made by `lib.mkConfigFilesUpdate`.
+  They do not evaluate haskell.nix, so no GHC is built or downloaded
 - Document the recommended language edition and extensions in the README.
   The list is the same as the extensions that `.hlint.yaml` enables to parse code
 
