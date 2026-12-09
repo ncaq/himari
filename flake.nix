@@ -347,8 +347,11 @@
         ];
 
         # nixpkgsの`haskellPackages`でhimariを使うための出力です。
+        # Haskellパッケージセットのoverlayにはflakeの標準の出力が無いので`lib`に置きます。
+        # `haskellOverlays`のような独自の名前の出力は、
+        # `nix flake check`が未知の出力として警告します。
         flake = {
-          haskellOverlays.default = haskellOverlay;
+          lib = { inherit haskellOverlay; };
           overlays.default = nixpkgsOverlay;
         };
 

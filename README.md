@@ -265,11 +265,11 @@ NixOSやhome-managerの設定では`nixpkgs.overlays`に追加します。
 nixpkgs.overlays = [ inputs.himari.overlays.default ];
 ```
 
-Haskellのパッケージセットに直接当てたい場合は`haskellOverlays.default`を使います。
+Haskellのパッケージセットに直接当てたい場合は`lib.haskellOverlay`を使います。
 `hfinal: hprev: { himari = ...; }`の形の関数です。
 
 ```nix
-haskellPackages = pkgs.haskellPackages.extend himari.haskellOverlays.default;
+haskellPackages = pkgs.haskellPackages.extend himari.lib.haskellOverlay;
 ```
 
 以下の点に注意してください。

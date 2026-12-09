@@ -13,7 +13,7 @@ See the compatibility policy in the
 
 ### Added
 
-- Nix flake outputs `overlays.default` and `haskellOverlays.default`,
+- Nix flake outputs `overlays.default` and `lib.haskellOverlay`,
   which add himari to the Haskell package sets of nixpkgs such as `haskellPackages`.
   They let projects use this himari while the one in nixpkgs is old or marked as broken
 
