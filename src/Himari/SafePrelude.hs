@@ -58,6 +58,7 @@ import Himari.Prelude.Arrow as Export
 import Himari.Prelude.Catch as Export
 import Himari.Prelude.Category as Export
 import Himari.Prelude.Data as Export
+import Himari.Prelude.Environment as Export
 import Himari.Prelude.FilePath as Export
 import Himari.Prelude.Generics as Export
 import Himari.Prelude.Monoid as Export
@@ -67,5 +68,4 @@ import Numeric as Export
 import Numeric.Natural as Export
 import Text.Pretty.Simple as Export
 import Text.Show as Export
-import UnliftIO.Environment as Export
 import Prelude as Export

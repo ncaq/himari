@@ -129,6 +129,7 @@ library
     Himari.Prelude.Catch
     Himari.Prelude.Category
     Himari.Prelude.Data
+    Himari.Prelude.Environment
     Himari.Prelude.FilePath
     Himari.Prelude.Generics
     Himari.Prelude.Here
@@ -161,6 +162,7 @@ test-suite himari-test
     Spec.Himari.CharSpec
     Spec.Himari.Env.SimpleSpec
     Spec.Himari.Prelude.FunctorSpec
+    Spec.Himari.Prelude.ProcessSpec
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec
     Spec.HlintReexportSpec

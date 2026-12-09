@@ -18,6 +18,7 @@ import GenerateHlint.Generate
 import GenerateHlint.Path
 import GenerateHlint.Yaml
 import Himari
+import UnliftIO.Environment qualified
 
 -- sandwichの`Formatter`と`Options`は、
 -- `GenerateHlint`の同名の型と名前が衝突します。
@@ -78,7 +79,7 @@ xdgCacheHome = "XDG_CACHE_HOME"
 withCacheHomeEnv :: (MonadUnliftIO m) => Maybe String -> m a -> m a
 withCacheHomeEnv value = bracket (lookupEnv xdgCacheHome <* put value) put . const
  where
-  put = maybe (unsetEnv xdgCacheHome) (setEnv xdgCacheHome)
+  put = maybe (unsetEnv xdgCacheHome) (UnliftIO.Environment.setEnv xdgCacheHome)
 
 -- | テストする`XDG_CACHE_HOME`の状態と、テスト名に使う説明。
 cacheHomeCases :: [(String, Maybe String)]

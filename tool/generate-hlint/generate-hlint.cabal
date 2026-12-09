@@ -80,6 +80,7 @@ library
     base >=4.20,
     dhall >=1.42,
     dhall-json >=1.7,
+    unliftio >=0.2.25,
     yaml >=0.11,
 
 executable generate-hlint
@@ -109,4 +110,5 @@ test-suite generate-hlint-test
     dhall,
     generate-hlint,
     sandwich,
+    unliftio,
     yaml,

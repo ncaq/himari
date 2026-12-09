@@ -13,6 +13,7 @@ import Dhall.Parser qualified
 import Dhall.TypeCheck qualified
 import GenerateHlint.Exception
 import Himari
+import UnliftIO.Environment qualified
 
 -- | Dhallソースを評価してJSONの値にします。
 -- `dhall-to-yaml`と同じく、`None`になったフィールドは出力から取り除きます。
@@ -75,11 +76,13 @@ withImportStatus (Just cacheDir) sourceDir action = do
 -- | Dhallがキャッシュを探す場所を一時的に差し替えます。
 -- Dhallのライブラリはキャッシュの場所を環境変数からしか受け取らないため、
 -- プロセスの環境変数を書き換えて、処理が終わったら元に戻します。
+-- himariの`setEnv`は子プロセスの環境変数を指定する`typed-process`のものなので、
+-- プロセスの環境変数の書き換えには`UnliftIO.Environment`の`setEnv`を修飾して使います。
 withCacheHome :: (MonadUnliftIO m) => FilePath -> m a -> m a
 withCacheHome cacheHome =
   bracket
-    (lookupEnv xdgCacheHome <* setEnv xdgCacheHome cacheHome)
-    (maybe (unsetEnv xdgCacheHome) (setEnv xdgCacheHome))
+    (lookupEnv xdgCacheHome <* UnliftIO.Environment.setEnv xdgCacheHome cacheHome)
+    (maybe (unsetEnv xdgCacheHome) (UnliftIO.Environment.setEnv xdgCacheHome))
     . const
  where
   xdgCacheHome = "XDG_CACHE_HOME"

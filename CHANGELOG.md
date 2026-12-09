@@ -11,6 +11,11 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `Himari.Prelude.Environment`: `UnliftIO.Environment` re-exports
+  (hiding `setEnv` in favor of `setEnv` of `System.Process.Typed`)
+
 ### Changed
 
 - Document the compatibility policy in the README.
@@ -18,6 +23,15 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- `Himari` and `Himari.Prelude` now re-export `setEnv` of `System.Process.Typed`
+  instead of `setEnv` of `UnliftIO.Environment`.
+  It sets the environment variables of a child process,
+  which is needed more often and affects a narrower scope
+  than rewriting those of the whole current process.
+  To rewrite the environment variables of the current process,
+  import `UnliftIO.Environment` qualified and call `UnliftIO.Environment.setEnv`.
+  `Himari.SafePrelude` no longer exports `setEnv`,
+  because `System.Process.Typed` is not available under Safe Haskell
 
 ## [1.1.6.4] - 2026-12-02
 
