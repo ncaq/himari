@@ -53,6 +53,11 @@ tests = do
           it (convert declName <> " should NOT warn") $
             shouldNotWarnFunctionIn declName
 
+      describe "Data.Text.IO.Utf8 versions exported by Himari should NOT warn" $ do
+        forM_ utf8TextIODeclarations $ \declName ->
+          it (convert declName <> " should NOT warn") $
+            shouldNotWarnFunctionIn declName
+
     describe "import Himari.Prelude" . withSample "ReexportHimariPrelude.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
@@ -66,8 +71,8 @@ tests = do
       it "fromJust should warn" $
         shouldWarnFunction "useFromJust" "fromJust" "fromMaybe"
 
-      it "readFile should warn" $
-        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
+      it "print should warn" $
+        shouldWarnFunction "usePrint" "print" "Encoding depends on LANG"
 
       it "singular should warn" $
         shouldWarnFunction "useSingular" "singular" "(^?)"
@@ -84,6 +89,9 @@ tests = do
       it "catch of UnliftIO should NOT warn" $
         shouldNotWarnFunctionIn "useCatch"
 
+      it "readFile of Data.Text.IO.Utf8 should NOT warn" $
+        shouldNotWarnFunctionIn "useReadFile"
+
     describe "import Himari.SafePrelude" . withSample "ReexportSafePrelude.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
@@ -97,8 +105,8 @@ tests = do
       it "fromJust should warn" $
         shouldWarnFunction "useFromJust" "fromJust" "fromMaybe"
 
-      it "readFile should warn" $
-        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
+      it "print should warn" $
+        shouldWarnFunction "usePrint" "print" "Encoding depends on LANG"
 
       it "singular should warn" $
         shouldWarnFunction "useSingular" "singular" "(^?)"
@@ -106,12 +114,15 @@ tests = do
       it "headMay should NOT warn" $
         shouldNotWarnFunctionIn "useHeadMay"
 
+      it "readFile of Data.Text.IO.Utf8 should NOT warn" $
+        shouldNotWarnFunctionIn "useReadFile"
+
     describe "import forms of Himari" . withSample "ReexportImportForms.hs" $ do
       it "head qualified with the alias of Himari should warn" $
         shouldWarnFunction "useQualifiedHead" "H.head" "headMay"
 
-      it "readFile qualified with the alias of Himari should warn" $
-        shouldWarnFunction "useQualifiedReadFile" "H.readFile" "Lazy IO"
+      it "print qualified with the alias of Himari should warn" $
+        shouldWarnFunction "useQualifiedPrint" "H.print" "Encoding depends on LANG"
 
       it "tail should warn even though other names are hidden" $
         shouldWarnFunction "useTail" "tail" "tailMay"
@@ -128,15 +139,21 @@ tests = do
       it "use of a user function named last should NOT warn" $
         shouldNotWarnFunctionIn "useOwnLast"
 
+      it "readFile of Data.Text.IO.Utf8 qualified with the alias of Himari should NOT warn" $
+        shouldNotWarnFunctionIn "useQualifiedReadFile"
+
     describe "explicit import list of Himari" . withSample "ReexportExplicitImport.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
 
-      it "readFile should warn" $
-        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
+      it "print should warn" $
+        shouldWarnFunction "usePrint" "print" "Encoding depends on LANG"
 
       it "headMay should NOT warn" $
         shouldNotWarnFunctionIn "useHeadMay"
+
+      it "readFile of Data.Text.IO.Utf8 should NOT warn" $
+        shouldNotWarnFunctionIn "useReadFile"
 
 -- | Label of the names shared by 'withRestrictedFunctionNames'.
 restrictedFunctionNames :: Label "restrictedFunctionNames" [Text]
@@ -203,18 +220,10 @@ reexportedRestrictedFunctions =
   , ("useBiminimumBy", "biminimumBy", "bifoldr with explicit initial value")
   , ("useFromJust", "fromJust", "fromMaybe")
   , ("useGetChar", "getChar", "Encoding depends on LANG")
-  , ("useGetLine", "getLine", "Encoding depends on LANG")
-  , ("useGetContents", "getContents", "Use strict Text or ByteString")
-  , ("useInteract", "interact", "Lazy IO + env-dependent encoding.")
   , ("useReadIO", "readIO", "partial (uses read)")
   , ("useReadLn", "readLn", "partial (uses read)")
   , ("usePutChar", "putChar", "Encoding depends on LANG")
-  , ("usePutStr", "putStr", "Encoding depends on LANG")
-  , ("usePutStrLn", "putStrLn", "Encoding depends on LANG")
   , ("usePrint", "print", "Encoding depends on LANG")
-  , ("useReadFile", "readFile", "Data.Text.IO.readFile")
-  , ("useWriteFile", "writeFile", "Data.Text.IO.writeFile")
-  , ("useAppendFile", "appendFile", "Data.Text.IO.appendFile")
   , ("useSingular", "singular", "(^?)")
   , ("useUnsafeSingular", "unsafeSingular", "0 or >1 elements")
   , ("useUnsafePartsOf", "unsafePartsOf", "list length changes")
@@ -256,4 +265,23 @@ unliftioDeclarations =
   , "useTimeout"
   , "useMyThreadId"
   , "useDoesFileExist"
+  ]
+
+-- | Declarations of the sample that use a function of "Data.Text.IO.Utf8".
+-- Himari exports them in place of the String IO functions of "Prelude" of the same names,
+-- which have a rule qualified with @System.IO@ in @.hlint.yaml@.
+utf8TextIODeclarations :: [Text]
+utf8TextIODeclarations =
+  [ "useReadFile"
+  , "useWriteFile"
+  , "useAppendFile"
+  , "useHGetContents"
+  , "useHGetLine"
+  , "useHPutStr"
+  , "useHPutStrLn"
+  , "useInteract"
+  , "useGetContents"
+  , "useGetLine"
+  , "usePutStr"
+  , "usePutStrLn"
   ]

@@ -133,6 +133,7 @@ library
     Himari.Prelude.Generics
     Himari.Prelude.Here
     Himari.Prelude.Monoid
+    Himari.Prelude.Prelude
     Himari.Prelude.Process
     Himari.Prelude.Safe
     Himari.Prelude.Type

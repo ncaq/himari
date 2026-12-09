@@ -37,6 +37,7 @@ import Data.Ord as Export
 import Data.Proxy as Export
 import Data.Ratio as Export
 import Data.String as Export
+import Data.Text.IO.Utf8 as Export
 import Data.Time as Export
 import Data.Time.Calendar.Easter as Export
 import Data.Time.Calendar.Julian as Export
@@ -61,6 +62,7 @@ import Himari.Prelude.Data as Export
 import Himari.Prelude.FilePath as Export
 import Himari.Prelude.Generics as Export
 import Himari.Prelude.Monoid as Export
+import Himari.Prelude.Prelude as Export
 import Himari.Prelude.Safe as Export
 import Himari.Prelude.Type as Export
 import Numeric as Export
@@ -68,4 +70,3 @@ import Numeric.Natural as Export
 import Text.Pretty.Simple as Export
 import Text.Show as Export
 import UnliftIO.Environment as Export
-import Prelude as Export

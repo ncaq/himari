@@ -63,7 +63,6 @@ reexports:
   - module Himari.SafePrelude exports "base" GHC.Stack
   - module Himari.SafePrelude exports "base" Numeric
   - module Himari.SafePrelude exports "base" Numeric.Natural
-  - module Himari.SafePrelude exports "base" Prelude
   - module Himari.SafePrelude exports "base" Text.Show
   - module Himari.SafePrelude exports "convertible" Data.Convertible
   - module Himari.SafePrelude exports "data-default" Data.Default
@@ -76,6 +75,7 @@ reexports:
   - module Himari.SafePrelude exports "mtl" Control.Monad.State.Strict
   - module Himari.SafePrelude exports "mtl" Control.Monad.Writer.CPS
   - module Himari.SafePrelude exports "pretty-simple" Text.Pretty.Simple
+  - module Himari.SafePrelude exports "text" Data.Text.IO.Utf8
   - module Himari.SafePrelude exports "time" Data.Time
   - module Himari.SafePrelude exports "time" Data.Time.Calendar.Easter
   - module Himari.SafePrelude exports "time" Data.Time.Calendar.Julian
@@ -97,6 +97,7 @@ reexports:
   - module Himari.SafePrelude exports "himari" Himari.Prelude.FilePath
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Generics
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Monoid
+  - module Himari.SafePrelude exports "himari" Himari.Prelude.Prelude
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Safe
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Type
 
@@ -138,6 +139,9 @@ reexports:
   # Himari.Prelude.Monoid → 外部モジュール
   - module Himari.Prelude.Monoid exports "base" Data.Monoid
   - module Himari.Prelude.Monoid exports "base" Data.Semigroup
+
+  # Himari.Prelude.Prelude → 外部モジュール
+  - module Himari.Prelude.Prelude exports "base" Prelude
 
   # Himari.Prelude.Process → 外部モジュール
   - module Himari.Prelude.Process exports "typed-process" System.Process.Typed

@@ -14,8 +14,8 @@ import Himari qualified as H
 useQualifiedHead :: [Int] -> Int
 useQualifiedHead = H.head
 
-useQualifiedReadFile :: IO String
-useQualifiedReadFile = H.readFile "foo.txt"
+useQualifiedPrint :: IO ()
+useQualifiedPrint = H.print (1 :: Int)
 
 -- Hiding some names does not hide the others (should warn)
 useTail :: [Int] -> [Int]
@@ -28,6 +28,10 @@ useNonEmptyHead = head
 
 useNonEmptyHeadQualified :: NonEmpty Int -> Int
 useNonEmptyHeadQualified = NE.head
+
+-- The readFile of Data.Text.IO.Utf8 qualified with the alias of Himari (should NOT warn)
+useQualifiedReadFile :: IO Text
+useQualifiedReadFile = H.readFile "foo.txt"
 
 -- A total function defined by the user under the name hidden from Himari (should NOT warn)
 last :: [Int] -> Maybe Int

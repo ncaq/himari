@@ -11,6 +11,12 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `Himari.Prelude.Prelude`: `Prelude` re-exports
+  hiding the `String` IO functions that `Data.Text.IO.Utf8` replaces.
+  `Himari.SafePrelude` re-exports it in place of `Prelude`
+
 ### Changed
 
 - Document the compatibility policy in the README.
@@ -18,6 +24,23 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- Breaking change: `Himari.SafePrelude`, `Himari.Prelude`, and `Himari`
+  export the UTF-8 `Text` IO functions of `Data.Text.IO.Utf8`
+  in place of the `String` IO functions of `Prelude` with the same names:
+  `readFile`, `writeFile`, `appendFile`, `interact`, `getContents`, `getLine`,
+  `putStr`, and `putStrLn`.
+  They read and write `Text` in UTF-8 regardless of the locale without converting line endings,
+  and `readFile` and `getContents` read strictly instead of lazily.
+  Code that uses them with `String` needs to be changed to use `Text`.
+  Code that compiles either way, such as `putStrLn` of a string literal,
+  changes its encoding without a compile error.
+  `import Himari hiding (readFile, writeFile)` and a separate import of `Data.Text.IO.Utf8`
+  are no longer needed.
+  The handle functions `hGetContents`, `hGetLine`, `hPutStr`, and `hPutStrLn` are exported too
+- Stop warning the functions above used through himari, since they are no longer `String` IO.
+  They are still warned when imported from `System.IO`.
+  `print`, `getChar`, `putChar`, `readIO`, and `readLn` have no counterpart
+  in `Data.Text.IO.Utf8`, so himari still exports them from `Prelude` and warns them
 
 ## [1.1.6.4] - 2026-12-02
 

@@ -71,18 +71,9 @@ useBiminimumBy = biminimumBy (comparing negate)
 useFromJust :: Maybe Int -> Int
 useFromJust = fromJust
 
--- System.IO String IO functions (should warn)
+-- System.IO String IO functions that Data.Text.IO.Utf8 does not replace (should warn)
 useGetChar :: IO Char
 useGetChar = getChar
-
-useGetLine :: IO String
-useGetLine = getLine
-
-useGetContents :: IO String
-useGetContents = getContents
-
-useInteract :: IO ()
-useInteract = interact id
 
 useReadIO :: IO Int
 useReadIO = readIO "1"
@@ -93,23 +84,8 @@ useReadLn = readLn
 usePutChar :: IO ()
 usePutChar = putChar 'a'
 
-usePutStr :: IO ()
-usePutStr = putStr "a"
-
-usePutStrLn :: IO ()
-usePutStrLn = putStrLn "a"
-
 usePrint :: IO ()
 usePrint = print (1 :: Int)
-
-useReadFile :: IO String
-useReadFile = readFile "foo.txt"
-
-useWriteFile :: IO ()
-useWriteFile = writeFile "foo.txt" "a"
-
-useAppendFile :: IO ()
-useAppendFile = appendFile "foo.txt" "a"
 
 -- Control.Lens.Traversal partial or unsafe functions (should warn)
 useSingular :: [Int] -> Int
@@ -166,3 +142,41 @@ useMyThreadId = myThreadId
 
 useDoesFileExist :: IO Bool
 useDoesFileExist = doesFileExist "foo.txt"
+
+-- Himari exports the functions of Data.Text.IO.Utf8 in place of the String IO functions of Prelude.
+-- The rules for the String IO functions of the same names must not apply to them (should NOT warn).
+useReadFile :: IO Text
+useReadFile = readFile "foo.txt"
+
+useWriteFile :: IO ()
+useWriteFile = writeFile "foo.txt" "a"
+
+useAppendFile :: IO ()
+useAppendFile = appendFile "foo.txt" "a"
+
+useHGetContents :: IO Text
+useHGetContents = hGetContents stdin
+
+useHGetLine :: IO Text
+useHGetLine = hGetLine stdin
+
+useHPutStr :: IO ()
+useHPutStr = hPutStr stderr "a"
+
+useHPutStrLn :: IO ()
+useHPutStrLn = hPutStrLn stderr "a"
+
+useInteract :: IO ()
+useInteract = interact id
+
+useGetContents :: IO Text
+useGetContents = getContents
+
+useGetLine :: IO Text
+useGetLine = getLine
+
+usePutStr :: IO ()
+usePutStr = putStr "a"
+
+usePutStrLn :: IO ()
+usePutStrLn = putStrLn "a"

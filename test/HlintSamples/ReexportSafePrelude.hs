@@ -19,8 +19,8 @@ useBifoldl1 = bifoldl1 (+)
 useFromJust :: Maybe Int -> Int
 useFromJust = fromJust
 
-useReadFile :: IO String
-useReadFile = readFile "foo.txt"
+usePrint :: IO ()
+usePrint = print (1 :: Int)
 
 useSingular :: [Int] -> Int
 useSingular xs = xs ^. singular traverse
@@ -28,3 +28,6 @@ useSingular xs = xs ^. singular traverse
 -- These should NOT trigger warnings
 useHeadMay :: [Int] -> Maybe Int
 useHeadMay = headMay
+
+useReadFile :: IO Text
+useReadFile = readFile "foo.txt"
