@@ -33,6 +33,12 @@ tests = do
         it "throwString should warn" $
           shouldWarnFunction "useThrowString" "throwString" "typed exceptions with throwM"
 
+        it "nub should warn" $
+          shouldWarnFunction "useNub" "nub" "nubOrd"
+
+        it "genericLength should warn" $
+          shouldWarnFunction "useGenericLength" "genericLength" "explicit conversion"
+
       describe "functions of both Data.List and Data.Foldable should have a single message" $ do
         it "every function should be among the tested functions" $
           fmap snd listAndFoldableFunctions `shouldBe` listAndFoldableFunctionNames
@@ -48,6 +54,9 @@ tests = do
         it "fromMaybe should NOT warn" $
           shouldNotWarnFunctionIn "useFromMaybe"
 
+        it "nubOrd should NOT warn" $
+          shouldNotWarnFunctionIn "useNubOrd"
+
       describe "UnliftIO versions exported by Himari should NOT warn" $ do
         forM_ unliftioDeclarations $ \declName ->
           it (convert declName <> " should NOT warn") $
@@ -56,6 +65,9 @@ tests = do
     describe "import Himari.Prelude" . withSample "ReexportHimariPrelude.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
+
+      it "genericIndex should warn" $
+        shouldWarnFunction "useGenericIndex" "genericIndex" "atMay or atDef"
 
       it "foldl1 should warn with a single message" $
         shouldWarnFunctionOnce "useFoldl1" "foldl1" "Partial:"
@@ -87,6 +99,9 @@ tests = do
     describe "import Himari.SafePrelude" . withSample "ReexportSafePrelude.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
+
+      it "genericIndex should warn" $
+        shouldWarnFunction "useGenericIndex" "genericIndex" "atMay or atDef"
 
       it "foldl1 should warn with a single message" $
         shouldWarnFunctionOnce "useFoldl1" "foldl1" "Partial:"
@@ -189,6 +204,9 @@ reexportedRestrictedFunctions =
   , ("useCycle", "cycle", "cycleMay")
   , ("useScanl1", "scanl1", "scanl1May")
   , ("useScanr1", "scanr1", "scanr1May")
+  , ("useIndex", "!!", "atMay or atDef")
+  , ("useGenericIndex", "genericIndex", "atMay or atDef")
+  , ("useFoldl1Strict", "foldl1'", "foldl1May'")
   , ("useFoldl1", "foldl1", "foldl1May from Safe.Foldable")
   , ("useFoldr1", "foldr1", "foldr1May from Safe.Foldable")
   , ("useMaximum", "maximum", "maximumMay or maximumBound from Safe.Foldable")

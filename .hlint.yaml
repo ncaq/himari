@@ -721,7 +721,7 @@
       name: showBin
       within: []
 - functions:
-    - message: O(n^2) complexity. Use ordNub or nubOrd instead.
+    - message: O(n^2) complexity. Use nubOrd or nubOrdOn instead.
       name: nub
       within: []
     - message: Lazy accumulator causes space leaks. Use foldl' instead.
@@ -961,6 +961,27 @@
     - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
       name: Data.List.!!
       within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Himari.!!
+      within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Himari.Prelude.!!
+      within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Himari.SafePrelude.!!
+      within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Data.List.genericIndex
+      within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Himari.genericIndex
+      within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Himari.Prelude.genericIndex
+      within: []
+    - message: "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+      name: Himari.SafePrelude.genericIndex
+      within: []
     - message: "Partial: throws on empty list. Use cycleMay or cycleDef from Safe instead."
       name: Data.List.cycle
       within: []
@@ -997,11 +1018,20 @@
     - message: "Partial: throws on empty list. Use scanr1May or scanr1Def from Safe instead."
       name: Himari.SafePrelude.scanr1
       within: []
-    - message: "Partial: throws on empty list. Use foldl1May from Safe instead."
-      name: Data.List.foldl1
-      within: []
     - message: "Partial: throws on empty list. Use foldl1May' from Safe instead."
       name: Data.List.foldl1'
+      within: []
+    - message: "Partial: throws on empty list. Use foldl1May' from Safe instead."
+      name: Himari.foldl1'
+      within: []
+    - message: "Partial: throws on empty list. Use foldl1May' from Safe instead."
+      name: Himari.Prelude.foldl1'
+      within: []
+    - message: "Partial: throws on empty list. Use foldl1May' from Safe instead."
+      name: Himari.SafePrelude.foldl1'
+      within: []
+    - message: "Partial: throws on empty list. Use foldl1May from Safe instead."
+      name: Data.List.foldl1
       within: []
     - message: "Partial: throws on empty list. Use foldr1May from Safe instead."
       name: Data.List.foldr1

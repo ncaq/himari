@@ -5,7 +5,6 @@ module GenerateHlint.Path
   , findProjectRoot
   ) where
 
-import Data.List qualified as L
 import GenerateHlint.Exception
 import Himari
 
@@ -29,7 +28,7 @@ findProjectRoot start = foldr orParent (throwM $ ProjectRootNotFound start) (anc
 -- | 指定したディレクトリ自身と、ファイルシステムのルートまでの全ての親ディレクトリ。
 -- 近いものから順に並びます。
 ancestors :: FilePath -> [FilePath]
-ancestors start = start : L.unfoldr parentOf start
+ancestors start = start : unfoldr parentOf start
  where
   parentOf dir =
     let parent = takeDirectory dir

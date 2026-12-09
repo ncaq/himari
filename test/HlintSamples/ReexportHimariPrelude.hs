@@ -10,6 +10,9 @@ import Himari.Prelude
 useHead :: [Int] -> Int
 useHead = head
 
+useGenericIndex :: [Int] -> Int
+useGenericIndex xs = genericIndex xs (1 :: Integer)
+
 useFoldl1 :: [Int] -> Int
 useFoldl1 = foldl1 (+)
 

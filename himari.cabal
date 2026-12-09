@@ -132,6 +132,7 @@ library
     Himari.Prelude.FilePath
     Himari.Prelude.Generics
     Himari.Prelude.Here
+    Himari.Prelude.List
     Himari.Prelude.Monoid
     Himari.Prelude.Process
     Himari.Prelude.Safe
@@ -161,6 +162,7 @@ test-suite himari-test
     Spec.Himari.CharSpec
     Spec.Himari.Env.SimpleSpec
     Spec.Himari.Prelude.FunctorSpec
+    Spec.Himari.Prelude.ListSpec
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec
     Spec.HlintReexportSpec

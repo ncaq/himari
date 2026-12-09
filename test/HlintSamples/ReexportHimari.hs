@@ -28,6 +28,15 @@ useScanl1 = scanl1 (+)
 useScanr1 :: [Int] -> [Int]
 useScanr1 = scanr1 (+)
 
+useIndex :: [Int] -> Int
+useIndex xs = xs !! 1
+
+useGenericIndex :: [Int] -> Int
+useGenericIndex xs = genericIndex xs (1 :: Integer)
+
+useFoldl1Strict :: [Int] -> Int
+useFoldl1Strict = foldl1' (+)
+
 -- Data.Foldable partial functions (should warn)
 -- Data.List exports the very same entities, so the rules of both modules apply to them.
 useFoldl1 :: [Int] -> Int
@@ -131,12 +140,22 @@ useThrowString = throwString "a"
 useStringException :: StringException
 useStringException = stringException "a"
 
+-- Data.List inefficient functions restricted by a rule without a module name (should warn)
+useNub :: [Int] -> [Int]
+useNub = nub
+
+useGenericLength :: [Int] -> Integer
+useGenericLength = genericLength
+
 -- Total alternatives (should NOT warn)
 useHeadMay :: [Int] -> Maybe Int
 useHeadMay = headMay
 
 useFromMaybe :: Maybe Int -> Int
 useFromMaybe = fromMaybe 0
+
+useNubOrd :: [Int] -> [Int]
+useNubOrd = nubOrd
 
 -- Himari exports the UnliftIO versions of these names, which are the recommended ones.
 -- The rules for the base versions of the same names must not apply to them (should NOT warn).

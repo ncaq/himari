@@ -44,7 +44,17 @@ let listLast =
 let listIndexMessage =
       "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
 
-let listIndex = Builder.restrictFunction "Data.List.!!" listIndexMessage
+let listIndex =
+      Builder.restrictReexportedBySafePrelude "Data.List" "!!" listIndexMessage
+
+let listGenericIndexMessage =
+      "Partial: throws on out-of-bounds. Use atMay or atDef from Safe instead."
+
+let listGenericIndex =
+      Builder.restrictReexportedBySafePrelude
+        "Data.List"
+        "genericIndex"
+        listGenericIndexMessage
 
 let listCycleMessage =
       "Partial: throws on empty list. Use cycleMay or cycleDef from Safe instead."
@@ -89,11 +99,16 @@ let -- `Data.List`の以下の関数は`Data.Foldable`の同名の関数と同�
 
 let listFoldl1 = Builder.restrictInModule "Data.List" "foldl1" listFoldl1Message
 
-let listFoldl1StrictMessage =
+let -- `foldl1'`は`Data.Foldable`にはないので、
+    -- himari経由のルールも`Data.List`側から生成します。
+    listFoldl1StrictMessage =
       "Partial: throws on empty list. Use foldl1May' from Safe instead."
 
 let listFoldl1Strict =
-      Builder.restrictInModule "Data.List" "foldl1'" listFoldl1StrictMessage
+      Builder.restrictReexportedBySafePrelude
+        "Data.List"
+        "foldl1'"
+        listFoldl1StrictMessage
 
 let listFoldr1Message =
       "Partial: throws on empty list. Use foldr1May from Safe instead."
@@ -632,12 +647,13 @@ let rules
             # listTail
             # listInit
             # listLast
-            # [ listIndex ]
+            # listIndex
+            # listGenericIndex
             # listCycle
             # listScanl1
             # listScanr1
+            # listFoldl1Strict
             # [ listFoldl1
-              , listFoldl1Strict
               , listFoldr1
               , listMaximum
               , listMinimum

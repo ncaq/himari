@@ -96,6 +96,7 @@ reexports:
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Data
   - module Himari.SafePrelude exports "himari" Himari.Prelude.FilePath
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Generics
+  - module Himari.SafePrelude exports "himari" Himari.Prelude.List
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Monoid
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Safe
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Type
@@ -134,6 +135,10 @@ reexports:
 
   # Himari.Prelude.Data → 外部モジュール
   - module Himari.Prelude.Data exports "base" Data.Data
+
+  # Himari.Prelude.List → 外部モジュール
+  - module Himari.Prelude.List exports "base" Data.List
+  - module Himari.Prelude.List exports "containers" Data.Containers.ListUtils
 
   # Himari.Prelude.Monoid → 外部モジュール
   - module Himari.Prelude.Monoid exports "base" Data.Monoid

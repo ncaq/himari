@@ -11,6 +11,18 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `Himari.Prelude.List`: `Data.List` and `Data.Containers.ListUtils` re-exports,
+  re-exported by `Himari.SafePrelude`,
+  so list functions such as `sort`, `sortOn`, `isPrefixOf`, `intercalate`, and `nubOrd`
+  no longer need a separate import
+  (hiding `uncons` and `unsnoc`, which conflict with the more general ones of `Control.Lens`).
+  Modules that import the same names, such as `isPrefixOf` of `Data.Text`, without qualification
+  need `hiding` or a qualified import
+- Warn the partial functions `genericIndex` and `foldl1'` of `Data.List`
+  used through himari, which now re-exports them
+
 ### Changed
 
 - Document the compatibility policy in the README.
@@ -18,6 +30,14 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- The hlint message for `nub` recommends `nubOrd` or `nubOrdOn` re-exported by himari
+  instead of `ordNub`, which himari does not provide
+
+### Fixed
+
+- Warn `!!` used through himari.
+  The rule was written only for `Data.List.!!`,
+  so it did not match `!!` used through `import Himari`
 
 ## [1.1.6.4] - 2026-12-02
 

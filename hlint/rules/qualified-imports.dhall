@@ -47,7 +47,12 @@ let hashMapLazy = Builder.qualifiedAs "Data.HashMap.Lazy" "HML"
 
 let hashSet = Builder.qualifiedAs "Data.HashSet" "HS"
 
-let list = Builder.qualifiedAs "Data.List" "L"
+let -- `Data.List`と`Data.Containers.ListUtils`はhimariが再エクスポートしているので、
+    -- 普段は個別にimportする必要はありません。
+    -- `Control.Lens`との衝突のためにhimariが隠している`uncons`や`unsnoc`のリスト版を使う時や、
+    -- 利用側で`Data.Text`などの同名の関数と区別したい時のために別名の規約は残します。
+    list =
+      Builder.qualifiedAs "Data.List" "L"
 
 let listUtils = Builder.qualifiedAs "Data.Containers.ListUtils" "L"
 

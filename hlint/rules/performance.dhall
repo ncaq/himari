@@ -8,7 +8,7 @@ let rules
     = [ Builder.functions
           [ Builder.restrictFunction
               "nub"
-              "O(n^2) complexity. Use ordNub or nubOrd instead."
+              "O(n^2) complexity. Use nubOrd or nubOrdOn instead."
           , Builder.restrictFunction
               "foldl"
               "Lazy accumulator causes space leaks. Use foldl' instead."
