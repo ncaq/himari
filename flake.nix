@@ -378,10 +378,12 @@
               exec generate-hlint --dhall-cache "${pkgs.dhallPackages.Prelude}/.cache/dhall" "$@"
             '';
           };
-          # リポジトリの`.hlint.yaml`がDhallソースから生成したものと一致することを検査します。
-          # Dhallソースを変更して再生成を忘れた場合に失敗します。
-          hlint-yaml-up-to-date =
-            pkgs.runCommand "hlint-yaml-up-to-date"
+          # `generate-hlint`が生成するファイルが、生成元と一致することを検査します。
+          # `.hlint.yaml`はDhallソースとhimari.cabalのバージョンから生成したものと一致すること、
+          # `fourmolu.yaml`と`README.md`はhimari.cabalやDhallソースから書き写す部分が最新であることを検査します。
+          # Dhallソースの変更やバージョンの更新の後に再生成を忘れた場合に失敗します。
+          generated-files-up-to-date =
+            pkgs.runCommand "generated-files-up-to-date"
               {
                 nativeBuildInputs = [ generate-hlint ];
                 # prettierは`.editorconfig`を読んで行の長さなどを決めるので、
@@ -392,7 +394,10 @@
                   fileset = pkgs.lib.fileset.unions [
                     ./.editorconfig
                     ./.hlint.yaml
+                    ./README.md
                     ./flake.nix
+                    ./fourmolu.yaml
+                    ./himari.cabal
                     ./hlint
                   ];
                 };
@@ -525,7 +530,10 @@
               packages
               // flake.checks
               // {
-                inherit himari-stackage-nightly-test hlint-yaml-up-to-date;
+                inherit
+                  himari-stackage-nightly-test
+                  generated-files-up-to-date
+                  ;
               }
             ) [ "himari-stackage-nightly" ];
 
@@ -536,7 +544,7 @@
           apps = flake.apps // {
             generate-hlint = {
               type = "app";
-              meta.description = "Generate .hlint.yaml from Dhall source";
+              meta.description = "Generate .hlint.yaml from Dhall source and sync the version";
               # カレントディレクトリから上に向かってプロジェクトルートを探して書き出します。
               # `nix flake check`の検査と同じコマンドで生成することになります。
               program = pkgs.lib.getExe generate-hlint;

@@ -1,3 +1,9 @@
+# himari 1.1.6.4 fourmolu configuration
+#
+# 先頭の行のバージョンは、himariのリポジトリで`nix run '.#generate-hlint'`が書き込みます。
+# 導入と更新の方法はREADMEを参照してください。
+# https://github.com/ncaq/himari#セットアップ
+
 indentation: 2
 column-limit: 100
 function-arrows: leading

@@ -11,6 +11,11 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- Document the recommended language edition and extensions in the README.
+  The list is the same as the extensions that `.hlint.yaml` enables to parse code
+
 ### Changed
 
 - Document the compatibility policy in the README.
@@ -18,6 +23,9 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- Write the version of himari to the first line of `.hlint.yaml` and `fourmolu.yaml`,
+  so that their copies in other projects show which version they were taken from
+- Point the `curl` commands in the README to the release tag instead of `master`
 
 ## [1.1.6.4] - 2026-12-02
 

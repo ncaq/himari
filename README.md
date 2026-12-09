@@ -93,6 +93,13 @@ GHCが警告を出してくれるので、
 himariを使うプロジェクトでは、
 以下の設定ファイルをセットアップすることを強く推奨します。
 
+設定ファイルの先頭の行には、
+コピー元のhimariのバージョンが書かれています。
+以下のコマンドのURLは、
+このREADMEと同じバージョンのリリースのタグを指しています。
+依存しているhimariのバージョンが違う場合は、
+URLのタグをそのバージョンに合わせてください。
+
 ### hlint
 
 himariは部分関数を除去する代わりに、
@@ -101,7 +108,7 @@ hlintで警告を出すことで対処しています。
 既存の`.hlint.yaml`がある場合はマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/master/.hlint.yaml' -o '.hlint.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.6.4/.hlint.yaml' -o '.hlint.yaml'
 ```
 
 ### fourmolu
@@ -116,12 +123,71 @@ fourmoluは演算子の優先順位(fixity)を正しく解決するために、
 既存の`fourmolu.yaml`がある場合は`reexports`セクションをマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/master/fourmolu.yaml' -o 'fourmolu.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.6.4/fourmolu.yaml' -o 'fourmolu.yaml'
 ```
 
 > [!NOTE]
 > fourmolu.yamlにはhimari固有のフォーマット設定(indentation, column-limitなど)も含まれています。
 > 素朴な設定ですが、プロジェクトに合わせて適宜変更してください。
+
+### 言語拡張
+
+cabalファイルでは、
+以下の言語の版と言語拡張を有効にすることを推奨します。
+`NoImplicitPrelude`は、
+`Prelude`の代わりに`import Himari`を使うために必要です。
+
+<!-- generate-hlint: language-extensions begin -->
+
+```cabal
+default-language: GHC2024
+default-extensions:
+  ApplicativeDo
+  BlockArguments
+  CPP
+  DefaultSignatures
+  DerivingVia
+  DuplicateRecordFields
+  FunctionalDependencies
+  LexicalNegation
+  LinearTypes
+  MonadComprehensions
+  MultiWayIf
+  NegativeLiterals
+  NoFieldSelectors
+  NoImplicitPrelude
+  OverloadedLabels
+  OverloadedRecordDot
+  OverloadedStrings
+  ParallelListComp
+  PatternSynonyms
+  QualifiedDo
+  QuantifiedConstraints
+  QuasiQuotes
+  RecordWildCards
+  RecursiveDo
+  StrictData
+  TemplateHaskell
+  TypeData
+  TypeFamilies
+  TypeFamilyDependencies
+  ViewPatterns
+```
+
+<!-- generate-hlint: language-extensions end -->
+
+この一覧は、
+`.hlint.yaml`がコードを解析する時に有効にする言語拡張と同じものです。
+一覧に無い言語拡張を`default-extensions`に加えると、
+hlintがその言語拡張を使ったコードを解析できないことがあります。
+その場合は使うモジュールの先頭の`LANGUAGE`プラグマで有効にしてください。
+
+himari自身のcabalファイルは、
+`DerivingVia`と`TemplateHaskell`を`default-extensions`に含めていません。
+`Safe`とマークしたモジュールではこれらの言語拡張を有効にできないので、
+使うモジュールでだけ有効にしているためです。
+Safe Haskellを使わないプロジェクトでは、
+一覧の通りに有効にして問題ありません。
 
 ### AIエージェント向けのプラグイン
 
