@@ -20,6 +20,8 @@ See the compatibility policy in the
   hiding `catchIOError` and `tryIOError` that are fixed to `IO`.
   `catchIOError` of `Control.Monad.Catch` is still exported,
   and `tryIO` of `UnliftIO` is available through `Himari.Prelude`
+- Warn `die` of `System.Exit` used directly or through himari,
+  because it writes `String` to stderr with an encoding that depends on the environment
 
 ### Changed
 

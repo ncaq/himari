@@ -111,6 +111,17 @@ useWriteFile = writeFile "foo.txt" "a"
 useAppendFile :: IO ()
 useAppendFile = appendFile "foo.txt" "a"
 
+-- System.Exit String IO function (should warn)
+useDie :: IO ()
+useDie = die "a"
+
+-- System.Exit and System.IO.Error functions without String IO (should NOT warn)
+useExitFailure :: IO ()
+useExitFailure = exitFailure
+
+useIsDoesNotExistError :: IOException -> Bool
+useIsDoesNotExistError = isDoesNotExistError
+
 -- Control.Lens.Traversal partial or unsafe functions (should warn)
 useSingular :: [Int] -> Int
 useSingular xs = xs ^. singular traverse
