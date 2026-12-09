@@ -11,6 +11,13 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- hlint hints to replace `Data.Text.pack (show x)` with `Data.Text.show x`
+  and `Data.Text.Lazy.pack (show x)` with `Data.Text.Lazy.show x`,
+  which text 2.1.2 added as the same function as `pack . show`.
+  `convert (show x)` is not covered, because hlint does not know its result type
+
 ### Changed
 
 - Document the compatibility policy in the README.
