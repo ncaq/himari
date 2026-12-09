@@ -1,9 +1,12 @@
 -- String IO警告
+-- `Data.Text.IO`もロケールに従ってエンコーディングを決めるので、
+-- 代わりにはUTF-8で読み書きする`Data.Text.IO.Utf8`を案内します。
 let Types = ../Types.dhall
 
 let Builder = ../Builder.dhall
 
-let dependLangMessage = "Encoding depends on LANG env. Use Text or ByteString."
+let dependLangMessage =
+      "Encoding depends on LANG env. Use Data.Text.IO.Utf8 or ByteString."
 
 let getChar =
       Builder.restrictReexportedBySafePrelude
@@ -18,7 +21,8 @@ let getLine =
         dependLangMessage
 
 let getContentsMessage =
-      "Lazy IO + env-dependent encoding. Use strict Text or ByteString."
+          "Lazy IO + env-dependent encoding. "
+      ++  "Use Data.Text.IO.Utf8.getContents or Data.ByteString.getContents."
 
 let getContents =
       Builder.restrictReexportedBySafePrelude
@@ -27,7 +31,8 @@ let getContents =
         getContentsMessage
 
 let readFileMessage =
-      "Lazy IO + env-dependent encoding. Use Data.Text.IO.readFile or Data.ByteString.readFile."
+          "Lazy IO + env-dependent encoding. "
+      ++  "Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile."
 
 let readFile =
       Builder.restrictReexportedBySafePrelude
@@ -78,7 +83,7 @@ let print =
         dependLangMessage
 
 let writeFileMessage =
-      "Env-dependent encoding. Use Data.Text.IO.writeFile or Data.ByteString.writeFile."
+      "Env-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile."
 
 let writeFile =
       Builder.restrictReexportedBySafePrelude
@@ -87,7 +92,7 @@ let writeFile =
         writeFileMessage
 
 let appendFileMessage =
-      "Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile."
+      "Env-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile."
 
 let appendFile =
       Builder.restrictReexportedBySafePrelude

@@ -19,6 +19,12 @@ See the compatibility policy in the
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
 
+### Fixed
+
+- The hlint messages for `String` IO functions of `System.IO`, such as `readFile` and `putStrLn`,
+  recommended `Data.Text.IO`, whose encoding also depends on the locale.
+  They now recommend `Data.Text.IO.Utf8`
+
 ## [1.1.6.4] - 2026-12-02
 
 ### Changed
