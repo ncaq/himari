@@ -11,6 +11,22 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `CapturedLog` export in `Himari.Logger`,
+  a captured log entry holding its level and message text.
+  Invalid UTF-8 bytes in the message are replaced with U+FFFD
+- `capturingLogAction` export in `Himari.Logger`,
+  a `LogAction` that collects logs into an `IORef (Seq CapturedLog)` in output order
+  instead of writing them,
+  useful for tests that inspect the log output.
+  Logs written concurrently from multiple threads are not lost
+- `runSimpleCapturingEnv` export in `Himari.Env.Simple`,
+  which runs a `SimpleEnv` action with `capturingLogAction`
+  and returns the result with the collected logs.
+  It catches `ExitCode` and returns it as `Left`,
+  so that the logs written before an exit can be inspected
+
 ### Changed
 
 - Document the compatibility policy in the README.
