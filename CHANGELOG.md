@@ -3,9 +3,21 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Haskell Package Versioning Policy](https://pvp.haskell.org/).
+and version numbers use the `A.B.C.D` format of
+the [Haskell Package Versioning Policy](https://pvp.haskell.org/).
+What counts as a breaking change differs from the PVP.
+See the compatibility policy in the
+[README](https://github.com/ncaq/himari#互換性の方針).
 
 ## [Unreleased]
+
+### Changed
+
+- Document the compatibility policy in the README.
+  Changes that silently alter runtime behavior,
+  or that force many design changes on applications, are breaking changes.
+  Adding or removing re-exports and changing hlint rules are not,
+  which differs from the PVP for removals
 
 ## [1.1.6.4] - 2026-12-02
 
