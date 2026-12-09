@@ -156,6 +156,7 @@ test-suite himari-test
     HlintSamples.ReexportHimariPrelude
     HlintSamples.ReexportImportForms
     HlintSamples.ReexportSafePrelude
+    HlintSamples.TextIOEncoding
     HlintSamples.UnliftioPreference
     Spec
     Spec.Himari.CharSpec
@@ -164,6 +165,7 @@ test-suite himari-test
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec
     Spec.HlintReexportSpec
+    Spec.HlintTextIOSpec
     Spec.HlintUnliftioSpec
     Spec.TitleSpec
 

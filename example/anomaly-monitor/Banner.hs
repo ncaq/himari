@@ -3,7 +3,7 @@ module Banner
   ) where
 
 import Data.Text qualified as T
-import Data.Text.IO qualified as T
+import Data.Text.IO.Utf8 qualified as T
 import Himari
 
 -- | Print banner.

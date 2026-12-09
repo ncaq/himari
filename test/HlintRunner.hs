@@ -14,7 +14,7 @@ module HlintRunner
   ) where
 
 import Data.Text qualified as T
-import Data.Text.IO qualified as T
+import Data.Text.IO.Utf8 qualified as T
 import Data.Yaml qualified as Yaml
 import Himari
 import Test.Sandwich

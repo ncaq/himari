@@ -1600,6 +1600,83 @@
       name: Data.Text.Unsafe.dropWord8
       within: []
 - functions:
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.readFile instead.
+      name: Data.Text.IO.readFile
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.writeFile instead.
+      name: Data.Text.IO.writeFile
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.appendFile instead.
+      name: Data.Text.IO.appendFile
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.hGetContents instead.
+      name: Data.Text.IO.hGetContents
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.hGetLine instead.
+      name: Data.Text.IO.hGetLine
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.hPutStr instead.
+      name: Data.Text.IO.hPutStr
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.hPutStrLn instead.
+      name: Data.Text.IO.hPutStrLn
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.interact instead.
+      name: Data.Text.IO.interact
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.getContents instead.
+      name: Data.Text.IO.getContents
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.getLine instead.
+      name: Data.Text.IO.getLine
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.putStr instead.
+      name: Data.Text.IO.putStr
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.putStrLn instead.
+      name: Data.Text.IO.putStrLn
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.hGetSome and Data.Text.Encoding.streamDecodeUtf8With instead.
+      name: Data.Text.IO.hGetChunk
+      within: []
+- functions:
+    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.Utf8.readFile with strict Text instead.
+      name: Data.Text.Lazy.IO.readFile
+      within: []
+    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.Utf8.hGetContents with strict Text instead.
+      name: Data.Text.Lazy.IO.hGetContents
+      within: []
+    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.Utf8.getContents with strict Text instead.
+      name: Data.Text.Lazy.IO.getContents
+      within: []
+    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.Utf8.interact with strict Text instead.
+      name: Data.Text.Lazy.IO.interact
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.hGetLine with strict Text instead.
+      name: Data.Text.Lazy.IO.hGetLine
+      within: []
+    - message: Encoding depends on LANG env. Use Data.Text.IO.Utf8.getLine with strict Text instead.
+      name: Data.Text.Lazy.IO.getLine
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.Lazy.writeFile with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.writeFile
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.Lazy.appendFile with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.appendFile
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.Lazy.hPutStr with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.hPutStr
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.Lazy.putStr with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.putStr
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.Lazy.Char8.hPutStrLn with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.hPutStrLn
+      within: []
+    - message: Encoding depends on LANG env. Use Data.ByteString.Lazy.Char8.putStrLn with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.putStrLn
+      within: []
+- functions:
     - message: Use System.Process.Typed.runProcess_ instead for type-safe process execution.
       name: System.Process.callProcess
       within: []

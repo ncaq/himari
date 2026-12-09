@@ -24,6 +24,10 @@ See the compatibility policy in the
 - The hlint messages for `String` IO functions of `System.IO`, such as `readFile` and `putStrLn`,
   recommended `Data.Text.IO`, whose encoding also depends on the locale.
   They now recommend `Data.Text.IO.Utf8`
+- Warn the functions of `Data.Text.IO` and `Data.Text.Lazy.IO`,
+  whose encoding depends on the locale as the `String` IO functions of `System.IO` do.
+  The messages recommend `Data.Text.IO.Utf8`,
+  or `Data.ByteString.Lazy` with `encodeUtf8` for lazy `Text` output
 
 ## [1.1.6.4] - 2026-12-02
 
