@@ -11,6 +11,17 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- `Himari.Char`: `Data.Char` re-exports, so `import Himari` provides functions
+  such as `isSpace`, `isDigit`, `ord`, `toLower`, and `toUpper`
+  (hiding the partial `chr`, `digitToInt`, and `intToDigit`,
+  which have the safe alternatives `chrMay`, `digitToIntMay`, and `intToDigitMay`,
+  and the constructors of `GeneralCategory`, whose names such as `Space` and `Control`
+  are too generic and likely to conflict).
+  Projects that also import `toLower` or `toUpper` of `Data.Text` unqualified
+  will get ambiguous names
+
 ### Changed
 
 - Document the compatibility policy in the README.
