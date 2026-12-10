@@ -29,6 +29,13 @@ See the compatibility policy in the
   The messages recommend `Data.Text.IO.Utf8`,
   or `Data.ByteString.Lazy` with `encodeUtf8` for lazy `Text` output
 
+### Removed
+
+- GHC 9.12.2 from `tested-with`.
+  haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
+  so CI cannot test himari with it.
+  The `base` bounds still allow GHC 9.12.2
+
 ## [1.1.6.4] - 2026-12-02
 
 ### Changed
