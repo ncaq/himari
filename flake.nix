@@ -121,9 +121,11 @@
             flake.variants = {
               ghc9102.compiler-nix-name = "ghc9102"; # GHC 9.10.2
               ghc9103.compiler-nix-name = "ghc9103"; # GHC 9.10.3
-              # GHC 9.12.2はhaskell.nixのバイナリキャッシュに無く、
+              # GHC 9.12.2はhaskell.nixのCIの対象外なので`cache.zw3rk.com`に無く、
               # ソースからのビルドもhaddockのリンクで失敗するため除外します。
               # `ghc_unique_counter64`が多重定義になります。
+              # CIの対象のGHCは以下の表で確認できます。
+              # https://github.com/ican-group/haskell.nix#compiler-ci-status
               ghc9123.compiler-nix-name = "ghc9123"; # GHC 9.12.3
               # 9.12.4はデフォルト選択なので省略。
               # GHC 9.14.1
@@ -572,6 +574,9 @@
       "https://ncaq.cachix.org/"
       "https://nix-community.cachix.org/"
       "https://cache.iog.io/"
+      # haskell.nixのCIで検査している全てのGHCがあります。
+      # `cache.iog.io`にはIOGのプロジェクトが使うGHCしかありません。
+      "https://cache.zw3rk.com/"
     ];
     extra-trusted-public-keys = [
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
@@ -579,6 +584,7 @@
       "ncaq.cachix.org-1:XF346GXI2n77SB5Yzqwhdfo7r0nFcZBaHsiiMOEljiE="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="
+      "loony-tools:pr9m4BkM/5/eSTZlkQyRt57Jz7OMBxNSUiMC4FkcNfk="
     ];
     allow-import-from-derivation = true; # haskell.nixの仕様でshowやcheckで必要になる。
   };
