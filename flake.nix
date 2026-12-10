@@ -116,6 +116,8 @@
             ];
             # `ghc-version`だけではなく、
             # `variants`で定義したGHCバージョンも`nix flake check`で自動的にテストされます。
+            # ただしGHC 9.14.1は例外で、
+            # テストを外してライブラリとexampleのビルドだけを検査しています。
             # 個別ビルド: `nix build .#ghc9103:himari:lib:himari`
             # サポート方針としてはサポートできるものは基本的にサポートしていきます。
             # あまりにも古かったり、ビルドが何かしらの問題で出来ないものは除外します。
@@ -135,6 +137,10 @@
                 # テストのビルドツールのhlintがGHC 9.14にまだ対応していないので、
                 # ライブラリとexampleのビルドだけを検査します。
                 # hlint 3.10が依存する`ghc-lib-parser`は`base <4.22`を要求します。
+                # hlintのGHC 9.14対応がリリースされたら、
+                # `configureArgs`は外せます。
+                # https://github.com/ndmitchell/hlint/pull/1673
+                # https://github.com/ndmitchell/hlint/pull/1713
                 configureArgs = "--disable-tests --disable-benchmarks";
                 # haskell-language-serverなどもGHC 9.14に対応していないので、
                 # 開発には使わないこのvariantのシェルからはツールを外します。
