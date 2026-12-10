@@ -42,6 +42,13 @@ See the compatibility policy in the
   `print`, `getChar`, `putChar`, `readIO`, and `readLn` have no counterpart
   in `Data.Text.IO.Utf8`, so himari still exports them from `Prelude` and warns them
 
+### Removed
+
+- GHC 9.12.2 from `tested-with`.
+  haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
+  so CI cannot test himari with it.
+  The `base` bounds still allow GHC 9.12.2
+
 ## [1.1.6.4] - 2026-12-02
 
 ### Changed
