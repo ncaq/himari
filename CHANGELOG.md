@@ -31,9 +31,6 @@ See the compatibility policy in the
 - `Himari.Prelude.Casing`: Hide `Identifier` of `Text.Casing`,
   which conflicts with `Identifier` of Hakyll.
   Import it from `Text.Casing` explicitly if needed
-
-### Removed
-
 - GHC 9.12.2 from `tested-with`.
   haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
   so CI cannot test himari with it.
