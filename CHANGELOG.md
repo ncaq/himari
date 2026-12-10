@@ -32,6 +32,13 @@ See the compatibility policy in the
   so that their copies in other projects show which version they were taken from
 - Point the `curl` commands in the README to the release tag instead of `master`
 
+### Removed
+
+- GHC 9.12.2 from `tested-with`.
+  haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
+  so CI cannot test himari with it.
+  The `base` bounds still allow GHC 9.12.2
+
 ## [1.1.6.4] - 2026-12-02
 
 ### Changed
