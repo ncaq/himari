@@ -77,10 +77,11 @@
         (final: prev: {
           project = final.haskell-nix.cabalProject' {
             src = cabalFileset final.lib;
-            # `flake.variants`で別のGHCバージョンに上書きできるように、
-            # 優先度を下げておきます。
-            # 通常の優先度で書くと`variants`の`mkDefault`より強くなり、
-            # 全てのvariantがこのGHCバージョンでビルドされてしまいます。
+            # `flake.variants`の各variantは、
+            # `compiler-nix-name`を通常の優先度で指定して別のGHCバージョンに上書きします。
+            # このオプションの型は`str`なので、
+            # こちらも通常の優先度で書くと異なる値の定義が衝突します。
+            # そのため`mkDefault`で優先度を下げておきます。
             compiler-nix-name = final.lib.mkDefault ghc-version;
             modules = [
               # `nix flake check`レベルではcabalの警告をエラーとして扱います。
