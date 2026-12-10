@@ -39,6 +39,13 @@ See the compatibility policy in the
   The rule was written only for `Data.List.!!`,
   so it did not match `!!` used through `import Himari`
 
+### Removed
+
+- GHC 9.12.2 from `tested-with`.
+  haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
+  so CI cannot test himari with it.
+  The `base` bounds still allow GHC 9.12.2
+
 ## [1.1.6.4] - 2026-12-02
 
 ### Changed
