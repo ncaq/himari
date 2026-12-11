@@ -21,6 +21,15 @@ See the compatibility policy in the
   are too generic and likely to conflict).
   Projects that also import `toLower` or `toUpper` of `Data.Text` unqualified
   will get ambiguous names
+- Re-export the modules that the hlint rules import qualified with a fixed alias,
+  such as `Data.Text`, `Data.ByteString`, and `Data.Map.Strict`,
+  under their original names with Cabal's `reexported-modules`.
+  Projects no longer need `text`, `bytestring`, `containers`, `unordered-containers`,
+  `aeson`, or `vector` in `build-depends` only to import these modules.
+  Projects that keep depending on those packages directly do not get ambiguous modules
+- Document in the README how to start a new project
+  from the Nix flake templates `haskell-himari` and `haskell-nix-himari`
+  of [ncaq/nix-templates](https://github.com/ncaq/nix-templates)
 
 ### Changed
 

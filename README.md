@@ -88,10 +88,82 @@ rioの`RIO.Text`のように個別にimportする必要はありません。
 GHCが警告を出してくれるので、
 気が付きやすいです。
 
+## テンプレート
+
+Nix Flakesで新しくプロジェクトを作る場合は、
+[ncaq/nix-templates: Flake templates](https://github.com/ncaq/nix-templates)
+にあるhimariを使うテンプレートを利用できます。
+
+テンプレートには、
+[セットアップ](#セットアップ)で説明している設定が最初から含まれています。
+
+プロジェクトのディレクトリで以下のどちらかのコマンドを実行してください。
+
+### haskell-himari
+
+nixpkgsのHaskellパッケージセットを使うテンプレートです。
+
+```console
+nix flake init -t 'github:ncaq/nix-templates#haskell-himari'
+```
+
+### haskell-nix-himari
+
+[haskell.nix](https://ican-group.github.io/haskell.nix/)を使うテンプレートです。
+
+haskell-himariに比べると重量級ですが、
+Cabalのソルバーによる柔軟な依存解決などの恩恵を受けられます。
+
+```console
+nix flake init -t 'github:ncaq/nix-templates#haskell-nix-himari'
+```
+
 ## セットアップ
 
 himariを使うプロジェクトでは、
 以下の設定ファイルをセットアップすることを強く推奨します。
+
+### build-depends
+
+himariは、
+hlintの規約でqualified importして使うモジュールを、
+Cabalの`reexported-modules`で元の名前のまま再公開しています。
+`Data.Text`や`Data.ByteString`や`Data.Map.Strict`などです。
+
+そのため以下のようなimportのためだけに、
+`text`や`bytestring`や`containers`などを`build-depends`に書く必要はありません。
+
+```haskell
+import Data.Map.Strict qualified as Map
+import Data.Text qualified as T
+import Himari
+```
+
+```cabal
+  build-depends:
+    himari
+```
+
+再公開しているモジュールは、
+[himari.cabal](./himari.cabal)の`reexported-modules`を参照してください。
+hlintの規約で別名を決めているモジュールのうち、
+`base`以外のパッケージのものです。
+
+以下の点に注意してください。
+
+- 再公開していないモジュールを使う場合は、
+  これまで通りそのパッケージを`build-depends`に書いてください。
+  例えば`Data.Text.Encoding`や`Data.ByteString.Builder`です。
+- `text`などのバージョンはhimariの`build-depends`の範囲から選ばれます。
+  特定のバージョンの範囲が必要な場合は、
+  利用側の`build-depends`にも書いてください。
+- 利用側が`text`などに直接依存したままでも、
+  モジュールが曖昧になってコンパイルが通らなくなることはありません。
+  同じ名前で再公開したモジュールは元のモジュールと同じものとして扱われるためです。
+- GHCの`-Wunused-packages`は、
+  元のパッケージに直接依存している場合はimportをそのパッケージの利用として数えます。
+  そのため不要になった`text`などを`build-depends`に残していても警告は出ません。
+  不要になった依存は手で消してください。
 
 ### hlint
 
