@@ -1,13 +1,62 @@
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE NoGeneralizedNewtypeDeriving #-}
 
--- | Safe alternatives to partial functions from "Data.Char".
+-- hlint asks to import "Data.Char" with the alias C,
+-- but this module imports it with the alias Export to re-export it.
+{- HLINT ignore "Avoid restricted alias" -}
+
+-- | "Data.Char" re-exports, with safe alternatives to its partial functions.
+--
+-- The partial functions "Data.Char".'digitToInt', "Data.Char".'intToDigit',
+-- and "Data.Char".'chr' are hidden.
+-- Use 'digitToIntMay', 'intToDigitMay', and 'chrMay' instead.
+--
+-- The constructors of 'GeneralCategory' are hidden,
+-- since names such as @Space@, @Control@, and @Format@ are too generic and likely to conflict.
+-- The type itself and 'generalCategory' are still exported.
+-- Import "Data.Char" qualified as @C@ to use the hidden names.
 module Himari.Char
   ( digitToIntMay
   , intToDigitMay
   , chrMay
+  , module Export
   ) where
 
+import Data.Char as Export hiding
+  ( ClosePunctuation
+  , ConnectorPunctuation
+  , Control
+  , CurrencySymbol
+  , DashPunctuation
+  , DecimalNumber
+  , EnclosingMark
+  , FinalQuote
+  , Format
+  , InitialQuote
+  , LetterNumber
+  , LineSeparator
+  , LowercaseLetter
+  , MathSymbol
+  , ModifierLetter
+  , ModifierSymbol
+  , NonSpacingMark
+  , NotAssigned
+  , OpenPunctuation
+  , OtherLetter
+  , OtherNumber
+  , OtherPunctuation
+  , OtherSymbol
+  , ParagraphSeparator
+  , PrivateUse
+  , Space
+  , SpacingCombiningMark
+  , Surrogate
+  , TitlecaseLetter
+  , UppercaseLetter
+  , chr
+  , digitToInt
+  , intToDigit
+  )
 import Data.Char qualified as C
 import Himari.SafePrelude
 
