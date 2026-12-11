@@ -88,6 +88,36 @@ rioの`RIO.Text`のように個別にimportする必要はありません。
 GHCが警告を出してくれるので、
 気が付きやすいです。
 
+## テンプレート
+
+Nix Flakesで新しくプロジェクトを作る場合は、
+[ncaq/nix-templates: Flake templates](https://github.com/ncaq/nix-templates)
+にあるhimariを使うテンプレートを利用できます。
+
+テンプレートには、
+[セットアップ](#セットアップ)で説明している設定が最初から含まれています。
+
+プロジェクトのディレクトリで以下のどちらかのコマンドを実行してください。
+
+### haskell-himari
+
+nixpkgsのHaskellパッケージセットを使うテンプレートです。
+
+```console
+nix flake init -t 'github:ncaq/nix-templates#haskell-himari'
+```
+
+### haskell-nix-himari
+
+[haskell.nix](https://ican-group.github.io/haskell.nix/)を使うテンプレートです。
+
+haskell-himariに比べると重量級ですが、
+Cabalのソルバーによる柔軟な依存解決などの恩恵を受けられます。
+
+```console
+nix flake init -t 'github:ncaq/nix-templates#haskell-nix-himari'
+```
+
 ## セットアップ
 
 himariを使うプロジェクトでは、
