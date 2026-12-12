@@ -7,6 +7,7 @@ module Himari.Env.Simple
   ( SimpleEnv
   , runSimpleEnv
   , runSimpleNoLogEnv
+  , runSimpleCapturingEnv
   , runSimpleEnvWith
   , mkSimpleEnv
   ) where
@@ -38,6 +39,18 @@ runSimpleEnv f = do
 -- テストなど実際のターミナルにログを出力したくない場合に使えます。
 runSimpleNoLogEnv :: (MonadIO m) => Himari SimpleEnv a -> m a
 runSimpleNoLogEnv = runSimpleEnvWith discardLogAction
+
+-- | `SimpleEnv`のコンテキストのアクションをログを集めながら実行します。
+-- テストなどで出力されたログの中身を検査したい場合に使えます。
+-- 集めたログは出力された順に並べて結果と共に返します。
+--
+-- アクションが`ExitCode`の例外で終わった場合も、
+-- 結果を`Left`にして、それまでに集めたログと共に返します。
+-- `exitFailure`などで終わるアクションのログを検査するためです。
+-- `ExitCode`以外の例外はそのまま伝播するので、ログは返りません。
+runSimpleCapturingEnv :: (MonadIO m) => Himari SimpleEnv a -> m (Either ExitCode a, [CapturedLog])
+runSimpleCapturingEnv action =
+  withCapturingLogAction $ \logAction' -> runSimpleEnvWith logAction' (try action)
 
 -- | `SimpleEnv`のコンテキストのアクションをカスタム出力で実行します。
 runSimpleEnvWith
