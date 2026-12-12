@@ -49,10 +49,8 @@ runSimpleNoLogEnv = runSimpleEnvWith discardLogAction
 -- `exitFailure`などで終わるアクションのログを検査するためです。
 -- `ExitCode`以外の例外はそのまま伝播するので、ログは返りません。
 runSimpleCapturingEnv :: (MonadIO m) => Himari SimpleEnv a -> m (Either ExitCode a, [CapturedLog])
-runSimpleCapturingEnv action = do
-  logs <- newIORef mempty
-  result <- runSimpleEnvWith (capturingLogAction logs) (try action)
-  (result,) . toList <$> readIORef logs
+runSimpleCapturingEnv action =
+  withCapturingLogAction $ \logAction' -> runSimpleEnvWith logAction' (try action)
 
 -- | `SimpleEnv`のコンテキストのアクションをカスタム出力で実行します。
 runSimpleEnvWith

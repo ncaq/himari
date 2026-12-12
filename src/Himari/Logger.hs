@@ -9,14 +9,19 @@ module Himari.Logger
   , defaultLogAction
   , discardLogAction
   , CapturedLog (..)
-  , capturingLogAction
+  , withCapturingLogAction
   ) where
 
 import Data.Text.Encoding (decodeUtf8Lenient)
 import Himari.Env
 import Himari.SafePrelude
 import System.IO (stderr)
-import UnliftIO.IORef (IORef, atomicModifyIORef')
+
+-- `UnliftIO.STM`は`flushTQueue`をエクスポートしていないので、stmから直接importします。
+-- エクスポートを追加するPRがマージされたら`UnliftIO.STM`からのimportに戻せます。
+-- https://github.com/fpco/unliftio/pull/116
+import Control.Concurrent.STM.TQueue (flushTQueue)
+import UnliftIO.STM (atomically, newTQueueIO, writeTQueue)
 
 -- | ログ出力を行う能力があることを検査するための型クラス。
 -- lensと互換性を持たせているので適切にフィールド名を設定して、
@@ -46,7 +51,7 @@ defaultLogAction = defaultOutput stderr
 discardLogAction :: LogAction
 discardLogAction _loc _src _level _msg = pure ()
 
--- | `capturingLogAction`が集めたログの1件。
+-- | `withCapturingLogAction`が集めたログの1件。
 -- テストでメッセージの内容を比べやすいように、
 -- ログの位置情報と出所は持たずにレベルとメッセージだけを持ちます。
 data CapturedLog = CapturedLog
@@ -58,16 +63,22 @@ data CapturedLog = CapturedLog
   }
   deriving (Eq, Generic, Show)
 
--- | ログを出力せずに`IORef`へ集めるログ出力。
+-- | ログを出力せずに集めるログ出力を渡してアクションを実行します。
+-- アクションの結果と、集めたログを出力された順に並べたものを返します。
 -- テストなどで出力されたログの中身を検査したい場合に使えます。
 --
--- ログは出力された順に`Seq`の末尾へ追加するので、
--- `toList`で取り出せば出力された順に並びます。
--- 追加は`atomicModifyIORef'`で行うので、
+-- ログを溜める入れ物はこの関数の中に隠しているので、
+-- 呼び出し側が可変な参照を扱う必要はありません。
 -- 複数のスレッドから同時に出力してもログは欠落しません。
-capturingLogAction :: IORef (Seq CapturedLog) -> LogAction
-capturingLogAction logs _loc _src level msg = do
-  -- 追加する前に評価して、
-  -- ログの`LogStr`を`IORef`の中に未評価のまま残さないようにします。
-  let !captured = CapturedLog level . decodeUtf8Lenient $ fromLogStr msg
-  atomicModifyIORef' logs $ \collected -> (collected |> captured, ())
+--
+-- アクションが例外で終わった場合は例外がそのまま伝播するので、ログは返りません。
+-- 例外で終わるアクションのログを検査したい場合は、アクションの中で例外を受けてください。
+withCapturingLogAction :: (MonadIO m) => (LogAction -> m a) -> m (a, [CapturedLog])
+withCapturingLogAction action = do
+  logs <- newTQueueIO
+  result <- action $ \_loc _src level msg -> do
+    -- 追加する前に評価して、
+    -- ログの`LogStr`をキューの中に未評価のまま残さないようにします。
+    let !captured = CapturedLog level . decodeUtf8Lenient $ fromLogStr msg
+    atomically $ writeTQueue logs captured
+  (result,) <$> atomically (flushTQueue logs)

@@ -16,13 +16,14 @@ See the compatibility policy in the
 - `CapturedLog` export in `Himari.Logger`,
   a captured log entry holding its level and message text.
   Invalid UTF-8 bytes in the message are replaced with U+FFFD
-- `capturingLogAction` export in `Himari.Logger`,
-  a `LogAction` that collects logs into an `IORef (Seq CapturedLog)` in output order
-  instead of writing them,
+- `withCapturingLogAction` export in `Himari.Logger`,
+  which runs an action with a `LogAction` that collects logs instead of writing them,
+  and returns the result with the collected logs in output order,
   useful for tests that inspect the log output.
+  The mutable storage of the logs is hidden inside the function.
   Logs written concurrently from multiple threads are not lost
 - `runSimpleCapturingEnv` export in `Himari.Env.Simple`,
-  which runs a `SimpleEnv` action with `capturingLogAction`
+  which runs a `SimpleEnv` action with `withCapturingLogAction`
   and returns the result with the collected logs.
   It catches `ExitCode` and returns it as `Left`,
   so that the logs written before an exit can be inspected

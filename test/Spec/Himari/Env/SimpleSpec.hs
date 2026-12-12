@@ -123,13 +123,14 @@ tests = describe "Simple" $ do
         filter (T.isPrefixOf $ threadPrefix thread) messages
           `shouldBe` fmap (message thread) [1 .. logCountPerThread]
 
-    it "can be combined with runSimpleEnvWith through capturingLogAction" $ do
-      logs <- newIORef mempty
-      runSimpleEnvWith (capturingLogAction logs) $ do
-        $(logInfo) "first log"
-        $(logWarn) "second log"
-      collected <- readIORef logs
-      toList collected
+    it "can be combined with runSimpleEnvWith through withCapturingLogAction" $ do
+      (result, logs) <- withCapturingLogAction $ \logAction' ->
+        runSimpleEnvWith logAction' $ do
+          $(logInfo) "first log"
+          $(logWarn) "second log"
+          pure (42 :: Int)
+      result `shouldBe` 42
+      logs
         `shouldBe` [ CapturedLog LevelInfo "first log"
                    , CapturedLog LevelWarn "second log"
                    ]
