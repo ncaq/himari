@@ -78,6 +78,9 @@ qualified importを使ってもらいます。
 例えばlensの`Context`はHakyllの`Context`と衝突しますが、
 lensを使うコードでも直接書くことは稀なので隠しています。
 隠した名前も元のモジュールから明示的にimportすれば使えます。
+この基準で名前を隠した`Control.Lens`と`Text.Casing`は、
+himariが[`reexported-modules`で再公開](#build-depends)しているので、
+`lens`や`casing`を`build-depends`に足す必要はありません。
 
 一般的な名前でも、
 himariを使うコードでよく使うものは衝突しても再エクスポートします。
@@ -170,6 +173,10 @@ import Himari
 [himari.cabal](./himari.cabal)の`reexported-modules`を参照してください。
 hlintの規約で別名を決めているモジュールのうち、
 `base`以外のパッケージのものです。
+加えて、
+一般的な名前を隠して再エクスポートしている`Control.Lens`と`Text.Casing`も再公開しています。
+隠した名前を元のモジュールからimportする時に、
+`lens`や`casing`を`build-depends`に書かずに済みます。
 
 以下の点に注意してください。
 

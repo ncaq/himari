@@ -2,6 +2,8 @@
 -- the qualified import aliases of @.hlint.yaml@.
 -- The hlint rules make projects import these modules qualified,
 -- so himari re-exports them and the projects do not need to depend on their packages.
+-- himari also re-exports the modules from which it hides common names,
+-- so the projects can import the hidden names without depending on their packages.
 module Spec.ReexportedModulesSpec (tests) where
 
 import Data.Set qualified as Set
@@ -14,11 +16,11 @@ import Test.Sandwich
 tests :: TopSpec
 tests =
   describe "reexported-modules of himari.cabal"
-    . it "should be the modules with a qualified import alias except those of base"
+    . it "should be the non-base modules with an alias and the modules with hidden names"
     $ do
       aliased <- loadAliasedModules
       reexported <- loadReexportedModules
-      reexported `shouldBe` (aliased `Set.difference` baseModules)
+      reexported `shouldBe` ((aliased `Set.difference` baseModules) `Set.union` hiddenNameModules)
 
 -- | Modules of @base@ that have a qualified import alias.
 -- They are not re-exported, because every project depends on @base@.
@@ -28,6 +30,16 @@ baseModules =
     [ "Data.Char"
     , "Data.List"
     , "Data.List.NonEmpty"
+    ]
+
+-- | Modules from which himari hides common names that conflict with popular libraries.
+-- They do not have a qualified import alias,
+-- but they are re-exported so that projects can import the hidden names from them.
+hiddenNameModules :: Set Text
+hiddenNameModules =
+  Set.fromList
+    [ "Control.Lens"
+    , "Text.Casing"
     ]
 
 -- | A rule of @.hlint.yaml@.
