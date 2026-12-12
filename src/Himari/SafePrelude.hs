@@ -9,7 +9,6 @@ module Himari.SafePrelude
 
 import Control.Applicative as Export
 import Control.DeepSeq as Export
-import Control.Lens as Export
 import Control.Monad as Export
 import Control.Monad.Cont as Export
 import Control.Monad.Logger as Export
@@ -60,6 +59,7 @@ import Himari.Prelude.Category as Export
 import Himari.Prelude.Data as Export
 import Himari.Prelude.FilePath as Export
 import Himari.Prelude.Generics as Export
+import Himari.Prelude.Lens as Export
 import Himari.Prelude.Monoid as Export
 import Himari.Prelude.Safe as Export
 import Himari.Prelude.Type as Export

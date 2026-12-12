@@ -90,7 +90,7 @@ message = \case
   FormatterNotStarted reason ->
     "treefmtを起動できませんでした。PATHにtreefmtがあるか確認してください。\n" <> reason
   FormatterFailed code output ->
-    "treefmtが終了コード" <> T.pack (show code) <> "で失敗しました。\n" <> output
+    "treefmtが終了コード" <> T.show code <> "で失敗しました。\n" <> output
   GeneratedFileNotFound path ->
     "検査対象のファイルが見つかりません: " <> T.pack path <> "\n" <> regenerateHint
   GeneratedFilesOutOfDate differences ->

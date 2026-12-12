@@ -62,7 +62,7 @@ common basic
   build-depends:
     bytestring >=0.12,
     himari,
-    text >=2.1,
+    text >=2.1.2,
 
 library
   import: basic

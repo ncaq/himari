@@ -20,6 +20,32 @@ See the compatibility policy in the
   They do not evaluate haskell.nix, so no GHC is built or downloaded
 - Document the recommended language edition and extensions in the README.
   The list is the same as the extensions that `.hlint.yaml` enables to parse code
+- Nix flake outputs `overlays.default` and `lib.haskellOverlay`,
+  which add himari to the Haskell package sets of nixpkgs such as `haskellPackages`.
+  They let projects use this himari while the one in nixpkgs is old or marked as broken
+- hlint hints to replace `Data.Text.pack (show x)` with `Data.Text.show x`
+  and `Data.Text.Lazy.pack (show x)` with `Data.Text.Lazy.show x`,
+  which text 2.1.2 added as the same function as `pack . show`.
+  `convert (show x)` is not covered, because hlint does not know its result type
+- `Himari.Char`: `Data.Char` re-exports, so `import Himari` provides functions
+  such as `isSpace`, `isDigit`, `ord`, `toLower`, and `toUpper`
+  (hiding the partial `chr`, `digitToInt`, and `intToDigit`,
+  which have the safe alternatives `chrMay`, `digitToIntMay`, and `intToDigitMay`,
+  and the constructors of `GeneralCategory`, whose names such as `Space` and `Control`
+  are too generic and likely to conflict).
+  Projects that also import `toLower` or `toUpper` of `Data.Text` unqualified
+  will get ambiguous names
+- Re-export the modules that the hlint rules import qualified with a fixed alias,
+  such as `Data.Text`, `Data.ByteString`, and `Data.Map.Strict`,
+  under their original names with Cabal's `reexported-modules`.
+  Projects no longer need `text`, `bytestring`, `containers`, `unordered-containers`,
+  `aeson`, or `vector` in `build-depends` only to import these modules.
+  Projects that keep depending on those packages directly do not get ambiguous modules.
+  `Control.Lens` and `Text.Casing` are re-exported in the same way,
+  so projects can import the names hidden from them without `lens` or `casing` in `build-depends`
+- Document in the README how to start a new project
+  from the Nix flake templates `haskell-himari` and `haskell-nix-himari`
+  of [ncaq/nix-templates](https://github.com/ncaq/nix-templates)
 
 ### Changed
 
@@ -31,9 +57,22 @@ See the compatibility policy in the
 - Write the version of himari to the first line of `.hlint.yaml` and `fourmolu.yaml`,
   so that their copies in other projects show which version they were taken from
 - Point the `curl` commands in the README to the release tag instead of `master`
+- Document in the README the criterion for hiding re-exported names:
+  hide names that are both common enough to conflict with popular libraries
+  and rarely used directly
 
 ### Removed
 
+- Hide `Context` and `argument` of `Control.Lens` from the re-exports,
+  which conflict with `Context` of Hakyll and `argument` of optparse-applicative.
+  `Context'` is hidden together because it is a type synonym of `Context`.
+  `Control.Lens` is now re-exported through the new submodule `Himari.Prelude.Lens`.
+  Import them from `Control.Lens` explicitly if needed,
+  which does not require `lens` in `build-depends`
+- `Himari.Prelude.Casing`: Hide `Identifier` of `Text.Casing`,
+  which conflicts with `Identifier` of Hakyll.
+  Import it from `Text.Casing` explicitly if needed,
+  which does not require `casing` in `build-depends`
 - GHC 9.12.2 from `tested-with`.
   haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
   so CI cannot test himari with it.

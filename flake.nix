@@ -469,317 +469,345 @@
         })
       ];
     in
-    flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [
-        treefmt-nix.flakeModule
-      ];
-
-      systems = [
-        "aarch64-darwin"
-        "aarch64-linux"
-        "x86_64-linux"
-      ];
-
-      # 利用側のflakeから設定ファイルを参照、更新、検査するための出力です。
-      # システムに依存しないので`perSystem`の外に置きます。
-      # haskell.nixを評価せずに使えます。
-      flake.lib = {
-        inherit configFiles mkConfigFilesCheck mkConfigFilesUpdate;
-      };
-
-      perSystem =
-        { system, config, ... }:
-        let
-          pkgs = import nixpkgs {
-            inherit system overlays;
-            inherit (haskellNix) config;
+    flake-parts.lib.mkFlake { inherit inputs; } (
+      { lib, ... }:
+      let
+        # nixpkgsのHaskellパッケージセットにhimariを足すoverlayです。
+        # `haskellPackages.extend`などに渡して使います。
+        # `lib`はflake-partsがモジュールに渡すnixpkgsの`lib`です。
+        # このflakeの`nixpkgs`のinputを使わないので、
+        # 利用側はhimariのためにnixpkgs全体を取得せずに済みます。
+        haskellOverlay = hfinal: _hprev: {
+          himari = hfinal.callCabal2nix "himari" (cabalFileset lib) { };
+        };
+        # `haskellOverlay`をnixpkgsの全てのHaskellパッケージセットに当てるoverlayです。
+        # `haskellPackages`もこのパッケージセットの1つです。
+        # `haskellPackages.extend`で当てると、
+        # 後のoverlayが`haskellPackages`を別のGHCのパッケージセットに差し替えた時にhimariが消えます。
+        # nixpkgsは`haskell.packageOverrides`を全てのパッケージセットに適用するので、
+        # 既存の値と合成すれば他のoverlayとの順番に左右されません。
+        nixpkgsOverlay = final: prev: {
+          haskell = prev.haskell // {
+            packageOverrides = final.lib.composeExtensions prev.haskell.packageOverrides haskellOverlay;
           };
-          # haskell.nixのoverlayを適用していないnixpkgsです。
-          # 利用側に提供する関数の検査に使います。
-          # 利用側では普通のnixpkgsを渡すので、同じ条件で検査するためです。
-          nixpkgsPackages = nixpkgs.legacyPackages.${system};
-          flake = pkgs.project.flake { };
-          # stackageのスナップショットでビルドしたhimariライブラリ。
-          himari-stackage-nightly = pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.library;
-          # stackage上でのパッケージのテスト実行。
-          himari-stackage-nightly-test = pkgs.haskell-nix.haskellLib.check pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.tests.himari-test;
-          # nixpkgsの`haskellPackages`越しにhimariをビルド・テストする派生。
-          # haskell.nixはCabalソルバーで依存解決するため柔軟だが、
-          # 素のnixpkgsは1パッケージ1バージョン固定なので、
-          # 依存パッケージのバージョン変動などでビルド・テストが失敗することがある。
-          # nixpkgs越しでも壊れていないことを継続的に検証する。
-          himari-nixpkgs = pkgs.haskellPackages.callCabal2nix "himari" (cabalFileset pkgs.lib) { };
-          # Dhallソースから`.hlint.yaml`を生成・検査するHaskell製のコマンド。
-          # Dhallの評価からYAMLの書き出しや差分の表示まで、
-          # 生成の流れは全てこのコマンドの中で行います。
-          # `cabal.project`には含めずnixpkgsの`haskellPackages`でビルドします。
-          # Hackageのdhallとdhall-jsonはaesonなどの上限が古く、
-          # himariと同じビルド計画に入れると依存解決ができないためです。
-          # dhallはtemplate-haskellの上限でGHC 9.14にも対応していません。
-          # nixpkgsは上限を緩めてビルドできるものを提供しています。
-          generate-hlint-unwrapped =
-            pkgs.haskellPackages.callCabal2nix "generate-hlint" ./tool/generate-hlint
-              {
-                # `nix flake check`でビルドする`himari-nixpkgs`をそのまま使います。
-                # テストを実行しないhimariを別に用意すると、
-                # nixpkgs版のhimariを2回コンパイルすることになるためです。
-                # himariのテストは`.hlint.yaml`を読むので、
-                # テストが通らない状態では`generate-hlint`をビルドできません。
-                # Dhallのルールとそれを期待するテストを両方変える時は、
-                # 先にDhallだけを変えて`.hlint.yaml`を再生成してからテストを変えてください。
-                himari = himari-nixpkgs;
-              };
-          # nixpkgsのDhall Preludeをキャッシュとして渡した`generate-hlint`。
-          # Dhallはハッシュ付きのimportをまずキャッシュから探すので、
-          # `prelude.dhall-lang.org`にアクセスせずサンドボックスの中でも生成できます。
-          # `hlint/Prelude.dhall`のimportのバージョンとハッシュは、
-          # nixpkgsの`dhallPackages.Prelude`と一致させる必要があります。
-          # ずれている場合は通信を試みずに原因の分かるメッセージで失敗します。
-          # `generate-hlint`は生成したYAMLを`nix fmt`と同じtreefmtで整形するので一緒に渡します。
-          generate-hlint = pkgs.writeShellApplication {
-            name = "generate-hlint";
-            runtimeInputs = [
-              generate-hlint-unwrapped
-              config.treefmt.build.wrapper
-            ];
-            text = ''
-              exec generate-hlint --dhall-cache "${pkgs.dhallPackages.Prelude}/.cache/dhall" "$@"
-            '';
-          };
-          # `generate-hlint`が生成するファイルが、生成元と一致することを検査します。
-          # `.hlint.yaml`はDhallソースとhimari.cabalのバージョンから生成したものと一致すること、
-          # `fourmolu.yaml`と`README.md`はhimari.cabalやDhallソースから書き写す部分が最新であることを検査します。
-          # Dhallソースの変更やバージョンの更新の後に再生成を忘れた場合に失敗します。
-          generated-files-up-to-date =
-            pkgs.runCommand "generated-files-up-to-date"
-              {
-                nativeBuildInputs = [ generate-hlint ];
-                # prettierは`.editorconfig`を読んで行の長さなどを決めるので、
-                # リポジトリで実行した時と同じ結果になるように含めます。
-                # `flake.nix`はtreefmtがプロジェクトルートを見つける目印として必要です。
-                src = pkgs.lib.fileset.toSource {
-                  root = ./.;
-                  fileset = pkgs.lib.fileset.unions [
-                    ./.editorconfig
-                    ./.hlint.yaml
-                    ./README.md
-                    ./flake.nix
-                    ./fourmolu.yaml
-                    ./himari.cabal
-                    ./hlint
-                  ];
-                };
-              }
-              ''
-                generate-hlint --project-root "$src" --check
-                touch "$out"
-              '';
-          # `mkConfigFilesCheck`が、himariの設定ファイルと同じコピーを受け入れて、
-          # 内容の違うコピーを差分と更新の方法を示して拒否することを検査します。
-          config-files-check-test =
-            let
-              accepted = mkConfigFilesCheck nixpkgsPackages {
-                ".hlint.yaml" = ./.hlint.yaml;
-                "fourmolu.yaml" = ./fourmolu.yaml;
-              };
-              rejected = nixpkgsPackages.testers.testBuildFailure (
-                mkConfigFilesCheck nixpkgsPackages {
-                  "fourmolu.yaml" = nixpkgsPackages.writeText "stale-fourmolu.yaml" "indentation: 4\n";
-                }
-              );
-            in
-            nixpkgsPackages.runCommand "config-files-check-test" { } ''
-              # 受け入れる検査が成功することは、この参照によって依存としてビルドされることで確かめます。
-              : ${accepted}
-              log=${rejected}/testBuildFailure.log
-              grep -F -- '-indentation: 4' "$log"
-              grep -F -- '+indentation: 2' "$log"
-              grep -F -- 'update-himari-config -- fourmolu.yaml' "$log"
-              touch "$out"
-            '';
-          # `mkConfigFilesUpdate`で作ったコマンドが、
-          # 指定したファイルだけをGitのリポジトリのルートに書き出すことを検査します。
-          config-files-update-test =
-            nixpkgsPackages.runCommand "config-files-update-test"
-              {
-                nativeBuildInputs = [
-                  (mkConfigFilesUpdate nixpkgsPackages)
-                  nixpkgsPackages.git
-                ];
-              }
-              ''
-                export HOME="$TMPDIR"
-                mkdir -p project/sub
-                cd project
-                git init --quiet
-                printf 'stale\n' > .hlint.yaml
-                # サブディレクトリから実行してもリポジトリのルートに書き出すことを確かめます。
-                (cd sub && update-himari-config fourmolu.yaml)
-                cmp fourmolu.yaml ${configFiles."fourmolu.yaml"}
-                grep -qx stale .hlint.yaml
-                test ! -e sub/fourmolu.yaml
-                # 引数を省略すると全てのファイルを更新します。
-                (cd sub && update-himari-config)
-                cmp .hlint.yaml ${configFiles.".hlint.yaml"}
-                test -w .hlint.yaml
-                # 知らない名前が混ざっていたら、どのファイルも書き換えません。
-                printf 'stale\n' > .hlint.yaml
-                if update-himari-config .hlint.yaml unknown.yaml; then
-                  exit 1
-                fi
-                grep -qx stale .hlint.yaml
-                touch "$out"
-              '';
-          # `haskell.nix`の生成したパッケージとその他のものをまとめます。
-          packages = flake.packages // {
-            # CIから`nix run '.#nix-fast-build'`で実行できるようにします。
-            nix-fast-build = pkgs.nix-fast-build-wrapper;
+        };
+      in
+      {
+        imports = [
+          treefmt-nix.flakeModule
+        ];
+
+        systems = [
+          "aarch64-darwin"
+          "aarch64-linux"
+          "x86_64-linux"
+        ];
+
+        # nixpkgsの`haskellPackages`でhimariを使うための出力です。
+        # Haskellパッケージセットのoverlayにはflakeの標準の出力が無いので`lib`に置きます。
+        # `haskellOverlays`のような独自の名前の出力は、
+        # `nix flake check`が未知の出力として警告します。
+        flake = {
+          lib = {
             inherit
-              himari-stackage-nightly
-              himari-nixpkgs
-              generate-hlint
+              haskellOverlay
+              configFiles
+              mkConfigFilesCheck
+              mkConfigFilesUpdate
               ;
           };
-        in
-        {
-          treefmt.config = {
-            projectRootFile = "flake.nix";
-            programs = {
-              actionlint.enable = true;
-              deadnix.enable = true;
-              dhall.enable = true;
-              nixfmt.enable = true;
-              prettier.enable = true;
-              shellcheck.enable = true;
-              shfmt.enable = true;
-              statix.enable = true;
-              typos.enable = true;
-              zizmor.enable = true;
-
-              hlint = {
-                enable = true;
-                package = pkgs.hlint;
-                # HlintSamplesディレクトリはhlintルールのテスト用であり、
-                # 意図的に警告を出すコードを含むため、
-                # hlintの対象から除外します。
-                # 本当はこういうのはhlintの設定として書くべきかもしれませんが、
-                # 現状配布するhlintのルールとプロジェクトで使うルールが同じなので、
-                # こちらで除外しています。
-                # 乖離が激しくなってきたら配布するものは分けることも検討します。
-                excludes = [ "test/HlintSamples/*" ];
-              };
-
-              fourmolu = {
-                enable = true;
-                package = pkgs.fourmolu;
-              };
-
-              # cabal-gildはモジュール自動発見対応のためsettings.formatterでカスタム設定します。
-            };
-            settings.formatter = {
-              # cabal-gildのモジュール自動発見機能に対応するため、
-              # Haskellソースファイルの変更も検知してcabal-gildを実行します。
-              # treefmt-nixの上流では、
-              # 変更されたファイルだけを修正したいと言われてマージされていませんが、
-              # ローカルで使う分には問題ありません。
-              # https://github.com/numtide/treefmt-nix/pull/384
-              cabal-gild = {
-                command = pkgs.lib.getExe (
-                  pkgs.writeShellApplication {
-                    name = "cabal-gild-wrapper";
-                    runtimeInputs = [
-                      (pkgs.haskell-nix.tool ghc-version "cabal-gild" "1.6.0.4")
-                      pkgs.git
-                      pkgs.parallel
-                    ];
-                    text = ''
-                      git ls-files -z "*.cabal" | parallel --null "cabal-gild --io {}"
-                    '';
-                  }
-                );
-                includes = [
-                  "*.cabal"
-                  # Haskellソースファイルの変更を検知するために含める
-                  "*.hs"
-                  "*.lhs"
-                  "*.hsc"
-                  "*.chs"
-                  "*.hsig"
-                  "*.lhsig"
-                ];
-              };
-              cabal-check = {
-                command = pkgs.lib.getExe (
-                  pkgs.writeShellApplication {
-                    name = "cabal-check-wrapper";
-                    runtimeInputs = [ (pkgs.haskell-nix.tool ghc-version "cabal" cabal-version) ];
-                    text = ''
-                      cabal check
-                    '';
-                  }
-                );
-                includes = [ "*.cabal" ];
-              };
-              changelog-lint = {
-                command = pkgs.lib.getExe (
-                  pkgs.writeShellApplication {
-                    name = "changelog-lint-wrapper";
-                    runtimeInputs = [ pkgs.changelog-lint ];
-                    text = ''
-                      changelog-lint -config .changelog-lint.toml "$@"
-                    '';
-                  }
-                );
-                includes = [ "CHANGELOG.md" ];
-              };
-              editorconfig-checker = {
-                command = pkgs.editorconfig-checker;
-                includes = [ "*" ];
-                excludes = [
-                  "dist-newstyle/*"
-                ];
-              };
-              zizmor.options = [ "--pedantic" ];
-            };
-          };
-
-          checks =
-            # stackageのライブラリは`himari-stackage-nightly-test`がビルドの依存に含むので外します。
-            # stackageのプロジェクトはIFDを順番に辿るので評価に時間がかかります。
-            # ライブラリとテストを別々のチェックにすると、
-            # `nix-fast-build`の評価のワーカーが同じ評価を同時に行って両方とも塞がってしまいます。
-            builtins.removeAttrs (
-              # テストがないパッケージもビルドしてエラーを検出する。
-              # テストの実行パッケージを後に書くことで上書き。
-              packages
-              // flake.checks
-              // {
-                inherit
-                  himari-stackage-nightly-test
-                  generated-files-up-to-date
-                  config-files-check-test
-                  config-files-update-test
-                  ;
-              }
-            ) [ "himari-stackage-nightly" ];
-
-          inherit packages;
-
-          # `generate-hlint`はhaskell.nixのプロジェクトに含められないので、
-          # appは自動では定義されず、ここで定義する必要があります。
-          apps = flake.apps // {
-            generate-hlint = {
-              type = "app";
-              meta.description = "Generate .hlint.yaml from Dhall source and sync the version";
-              # カレントディレクトリから上に向かってプロジェクトルートを探して書き出します。
-              # `nix flake check`の検査と同じコマンドで生成することになります。
-              program = pkgs.lib.getExe generate-hlint;
-            };
-          };
-
-          inherit (flake) devShells;
+          overlays.default = nixpkgsOverlay;
         };
-    };
+
+        perSystem =
+          { system, config, ... }:
+          let
+            # 利用側の設定ファイル関数は通常のnixpkgsで検査します。
+            nixpkgsPackages = nixpkgs.legacyPackages.${system};
+            pkgs = import nixpkgs {
+              inherit system;
+              # 利用側に提供するoverlayも当てて、
+              # `himari-nixpkgs`をそのoverlay越しに組みます。
+              overlays = overlays ++ [ nixpkgsOverlay ];
+              inherit (haskellNix) config;
+            };
+            flake = pkgs.project.flake { };
+            # stackageのスナップショットでビルドしたhimariライブラリ。
+            himari-stackage-nightly = pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.library;
+            # stackage上でのパッケージのテスト実行。
+            himari-stackage-nightly-test = pkgs.haskell-nix.haskellLib.check pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.tests.himari-test;
+            # nixpkgsの`haskellPackages`越しにhimariをビルド・テストする派生。
+            # haskell.nixはCabalソルバーで依存解決するため柔軟だが、
+            # 素のnixpkgsは1パッケージ1バージョン固定なので、
+            # 依存パッケージのバージョン変動などでビルド・テストが失敗することがある。
+            # nixpkgs越しでも壊れていないことを継続的に検証する。
+            # 利用側に提供する`overlays.default`を当てたパッケージセットから取り出すので、
+            # overlayそのものもここで検証されます。
+            himari-nixpkgs = pkgs.haskellPackages.himari;
+            # Dhallソースから`.hlint.yaml`を生成・検査するHaskell製のコマンド。
+            # Dhallの評価からYAMLの書き出しや差分の表示まで、
+            # 生成の流れは全てこのコマンドの中で行います。
+            # `cabal.project`には含めずnixpkgsの`haskellPackages`でビルドします。
+            # Hackageのdhallとdhall-jsonはaesonなどの上限が古く、
+            # himariと同じビルド計画に入れると依存解決ができないためです。
+            # dhallはtemplate-haskellの上限でGHC 9.14にも対応していません。
+            # nixpkgsは上限を緩めてビルドできるものを提供しています。
+            # 依存のhimariには、
+            # overlayで足した`himari-nixpkgs`と同じものがパッケージセットから選ばれます。
+            # `nix flake check`でビルドするものをそのまま使うので、
+            # nixpkgs版のhimariを2回コンパイルすることはありません。
+            # himariのテストは`.hlint.yaml`を読むので、
+            # テストが通らない状態では`generate-hlint`をビルドできません。
+            # Dhallのルールとそれを期待するテストを両方変える時は、
+            # 先にDhallだけを変えて`.hlint.yaml`を再生成してからテストを変えてください。
+            generate-hlint-unwrapped =
+              pkgs.haskellPackages.callCabal2nix "generate-hlint" ./tool/generate-hlint
+                { };
+            # nixpkgsのDhall Preludeをキャッシュとして渡した`generate-hlint`。
+            # Dhallはハッシュ付きのimportをまずキャッシュから探すので、
+            # `prelude.dhall-lang.org`にアクセスせずサンドボックスの中でも生成できます。
+            # `hlint/Prelude.dhall`のimportのバージョンとハッシュは、
+            # nixpkgsの`dhallPackages.Prelude`と一致させる必要があります。
+            # ずれている場合は通信を試みずに原因の分かるメッセージで失敗します。
+            # `generate-hlint`は生成したYAMLを`nix fmt`と同じtreefmtで整形するので一緒に渡します。
+            generate-hlint = pkgs.writeShellApplication {
+              name = "generate-hlint";
+              runtimeInputs = [
+                generate-hlint-unwrapped
+                config.treefmt.build.wrapper
+              ];
+              text = ''
+                exec generate-hlint --dhall-cache "${pkgs.dhallPackages.Prelude}/.cache/dhall" "$@"
+              '';
+            };
+            # `generate-hlint`が生成するファイルが、生成元と一致することを検査します。
+            # Dhallソースの変更やバージョンの更新の後に再生成を忘れた場合に失敗します。
+            generated-files-up-to-date =
+              pkgs.runCommand "generated-files-up-to-date"
+                {
+                  nativeBuildInputs = [ generate-hlint ];
+                  # prettierは`.editorconfig`を読んで行の長さなどを決めるので、
+                  # リポジトリで実行した時と同じ結果になるように含めます。
+                  # `flake.nix`はtreefmtがプロジェクトルートを見つける目印として必要です。
+                  src = pkgs.lib.fileset.toSource {
+                    root = ./.;
+                    fileset = pkgs.lib.fileset.unions [
+                      ./.editorconfig
+                      ./.hlint.yaml
+                      ./README.md
+                      ./flake.nix
+                      ./fourmolu.yaml
+                      ./himari.cabal
+                      ./hlint
+                    ];
+                  };
+                }
+                ''
+                  generate-hlint --project-root "$src" --check
+                  touch "$out"
+                '';
+            # `mkConfigFilesCheck`が同じ設定ファイルのコピーを受け入れ、
+            # 内容の異なるコピーを拒否することを検査します。
+            config-files-check-test =
+              let
+                accepted = mkConfigFilesCheck nixpkgsPackages {
+                  ".hlint.yaml" = ./.hlint.yaml;
+                  "fourmolu.yaml" = ./fourmolu.yaml;
+                };
+                rejected = nixpkgsPackages.testers.testBuildFailure (
+                  mkConfigFilesCheck nixpkgsPackages {
+                    "fourmolu.yaml" = nixpkgsPackages.writeText "stale-fourmolu.yaml" "indentation: 4\n";
+                  }
+                );
+              in
+              nixpkgsPackages.runCommand "config-files-check-test" { } ''
+                : ${accepted}
+                log=${rejected}/testBuildFailure.log
+                grep -F -- '-indentation: 4' "$log"
+                grep -F -- '+indentation: 2' "$log"
+                grep -F -- 'update-himari-config -- fourmolu.yaml' "$log"
+                touch "$out"
+              '';
+            # `mkConfigFilesUpdate`がGitリポジトリのルートに指定ファイルを書き出すことを検査します。
+            config-files-update-test =
+              nixpkgsPackages.runCommand "config-files-update-test"
+                {
+                  nativeBuildInputs = [
+                    (mkConfigFilesUpdate nixpkgsPackages)
+                    nixpkgsPackages.git
+                  ];
+                }
+                ''
+                  export HOME="$TMPDIR"
+                  mkdir -p project/sub
+                  cd project
+                  git init --quiet
+                  printf 'stale\n' > .hlint.yaml
+                  (cd sub && update-himari-config fourmolu.yaml)
+                  cmp fourmolu.yaml ${configFiles."fourmolu.yaml"}
+                  grep -qx stale .hlint.yaml
+                  test ! -e sub/fourmolu.yaml
+                  (cd sub && update-himari-config)
+                  cmp .hlint.yaml ${configFiles.".hlint.yaml"}
+                  test -w .hlint.yaml
+                  printf 'stale\n' > .hlint.yaml
+                  if update-himari-config .hlint.yaml unknown.yaml; then
+                    exit 1
+                  fi
+                  grep -qx stale .hlint.yaml
+                  touch "$out"
+                '';
+            # `haskell.nix`の生成したパッケージとその他のものをまとめます。
+            packages = flake.packages // {
+              # CIから`nix run '.#nix-fast-build'`で実行できるようにします。
+              nix-fast-build = pkgs.nix-fast-build-wrapper;
+              inherit
+                himari-stackage-nightly
+                himari-nixpkgs
+                generate-hlint
+                ;
+            };
+          in
+          {
+            treefmt.config = {
+              projectRootFile = "flake.nix";
+              programs = {
+                actionlint.enable = true;
+                deadnix.enable = true;
+                dhall.enable = true;
+                nixfmt.enable = true;
+                prettier.enable = true;
+                shellcheck.enable = true;
+                shfmt.enable = true;
+                statix.enable = true;
+                typos.enable = true;
+                zizmor.enable = true;
+
+                hlint = {
+                  enable = true;
+                  package = pkgs.hlint;
+                  # HlintSamplesディレクトリはhlintルールのテスト用であり、
+                  # 意図的に警告を出すコードを含むため、
+                  # hlintの対象から除外します。
+                  # 本当はこういうのはhlintの設定として書くべきかもしれませんが、
+                  # 現状配布するhlintのルールとプロジェクトで使うルールが同じなので、
+                  # こちらで除外しています。
+                  # 乖離が激しくなってきたら配布するものは分けることも検討します。
+                  excludes = [ "test/HlintSamples/*" ];
+                };
+
+                fourmolu = {
+                  enable = true;
+                  package = pkgs.fourmolu;
+                };
+
+                # cabal-gildはモジュール自動発見対応のためsettings.formatterでカスタム設定します。
+              };
+              settings.formatter = {
+                # cabal-gildのモジュール自動発見機能に対応するため、
+                # Haskellソースファイルの変更も検知してcabal-gildを実行します。
+                # treefmt-nixの上流では、
+                # 変更されたファイルだけを修正したいと言われてマージされていませんが、
+                # ローカルで使う分には問題ありません。
+                # https://github.com/numtide/treefmt-nix/pull/384
+                cabal-gild = {
+                  command = pkgs.lib.getExe (
+                    pkgs.writeShellApplication {
+                      name = "cabal-gild-wrapper";
+                      runtimeInputs = [
+                        (pkgs.haskell-nix.tool ghc-version "cabal-gild" "1.6.0.4")
+                        pkgs.git
+                        pkgs.parallel
+                      ];
+                      text = ''
+                        git ls-files -z "*.cabal" | parallel --null "cabal-gild --io {}"
+                      '';
+                    }
+                  );
+                  includes = [
+                    "*.cabal"
+                    # Haskellソースファイルの変更を検知するために含める
+                    "*.hs"
+                    "*.lhs"
+                    "*.hsc"
+                    "*.chs"
+                    "*.hsig"
+                    "*.lhsig"
+                  ];
+                };
+                cabal-check = {
+                  command = pkgs.lib.getExe (
+                    pkgs.writeShellApplication {
+                      name = "cabal-check-wrapper";
+                      runtimeInputs = [ (pkgs.haskell-nix.tool ghc-version "cabal" cabal-version) ];
+                      text = ''
+                        cabal check
+                      '';
+                    }
+                  );
+                  includes = [ "*.cabal" ];
+                };
+                changelog-lint = {
+                  command = pkgs.lib.getExe (
+                    pkgs.writeShellApplication {
+                      name = "changelog-lint-wrapper";
+                      runtimeInputs = [ pkgs.changelog-lint ];
+                      text = ''
+                        changelog-lint -config .changelog-lint.toml "$@"
+                      '';
+                    }
+                  );
+                  includes = [ "CHANGELOG.md" ];
+                };
+                editorconfig-checker = {
+                  command = pkgs.editorconfig-checker;
+                  includes = [ "*" ];
+                  excludes = [
+                    "dist-newstyle/*"
+                  ];
+                };
+                zizmor.options = [ "--pedantic" ];
+              };
+            };
+
+            checks =
+              # stackageのライブラリは`himari-stackage-nightly-test`がビルドの依存に含むので外します。
+              # stackageのプロジェクトはIFDを順番に辿るので評価に時間がかかります。
+              # ライブラリとテストを別々のチェックにすると、
+              # `nix-fast-build`の評価のワーカーが同じ評価を同時に行って両方とも塞がってしまいます。
+              builtins.removeAttrs (
+                # テストがないパッケージもビルドしてエラーを検出する。
+                # テストの実行パッケージを後に書くことで上書き。
+                packages
+                // flake.checks
+                // {
+                  inherit
+                    himari-stackage-nightly-test
+                    generated-files-up-to-date
+                    config-files-check-test
+                    config-files-update-test
+                    ;
+                }
+              ) [ "himari-stackage-nightly" ];
+
+            inherit packages;
+
+            # `generate-hlint`はhaskell.nixのプロジェクトに含められないので、
+            # appは自動では定義されず、ここで定義する必要があります。
+            apps = flake.apps // {
+              generate-hlint = {
+                type = "app";
+                meta.description = "Generate .hlint.yaml from Dhall source";
+                # カレントディレクトリから上に向かってプロジェクトルートを探して書き出します。
+                # `nix flake check`の検査と同じコマンドで生成することになります。
+                program = pkgs.lib.getExe generate-hlint;
+              };
+            };
+
+            inherit (flake) devShells;
+          };
+      }
+    );
 
   nixConfig = {
     extra-substituters = [
