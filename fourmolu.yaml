@@ -16,6 +16,9 @@ reexports:
   - module Himari exports "himari" Himari.Logger
   - module Himari exports "himari" Himari.Prelude
 
+  # Himari.Char → 外部モジュール
+  - module Himari.Char exports "base" Data.Char
+
   # Himari.Prelude → 外部モジュール
   - module Himari.Prelude exports "base" Data.Coerce
   - module Himari.Prelude exports "pretty-simple" Debug.Pretty.Simple

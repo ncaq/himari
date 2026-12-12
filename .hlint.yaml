@@ -1599,6 +1599,16 @@
     - message: "Unsafe: no bounds check. Use Data.Text.drop instead"
       name: Data.Text.Unsafe.dropWord8
       within: []
+- hint:
+    lhs: Data.Text.pack (show x)
+    name: Use Data.Text.show
+    note: Data.Text.show is the same as Data.Text.pack . show
+    rhs: Data.Text.show x
+- hint:
+    lhs: Data.Text.Lazy.pack (show x)
+    name: Use Data.Text.Lazy.show
+    note: Data.Text.Lazy.show is the same as Data.Text.Lazy.pack . show
+    rhs: Data.Text.Lazy.show x
 - functions:
     - message: Use System.Process.Typed.runProcess_ instead for type-safe process execution.
       name: System.Process.callProcess

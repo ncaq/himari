@@ -10,6 +10,7 @@ module HlintRunner
   , shouldWarnFunctionOnce
   , shouldNotWarnFunctionIn
   , shouldSuggestIn
+  , shouldNotSuggestIn
   , shouldWarnExtension
   ) where
 
@@ -178,6 +179,13 @@ shouldSuggestIn declName hintTitle = do
   sample `shouldDefine` declName
   filter (\idea -> declName `elem` idea.decl) sample.ideas
     `shouldContainPredicate` (\idea -> idea.hint == hintTitle)
+
+-- | Expect no hint with the given title inside the declaration.
+shouldNotSuggestIn :: (HasCallStack, HasSample context) => Text -> Text -> ExampleT context IO ()
+shouldNotSuggestIn declName hintTitle = do
+  sample <- getContext sampleLabel
+  sample `shouldDefine` declName
+  filter (\idea -> declName `elem` idea.decl && idea.hint == hintTitle) sample.ideas `shouldBe` []
 
 -- | Expect the language extension to be reported as restricted.
 shouldWarnExtension :: (HasCallStack, HasSample context) => Text -> ExampleT context IO ()

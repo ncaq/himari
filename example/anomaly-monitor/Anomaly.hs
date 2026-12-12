@@ -40,7 +40,7 @@ formatReport report =
   mconcat
     [ "[ANOMALY DETECTED] "
     , "Severity: "
-    , T.pack $ show report.severity
+    , T.show report.severity
     , " | CPU: "
     , T.pack $ showFFloat (Just 1) report.cpuUsage "%"
     , " (threshold: "

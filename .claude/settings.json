@@ -1,20 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "extraKnownMarketplaces": {
-    "konoka": {
-      "source": {
-        "source": "github",
-        "repo": "ncaq/konoka"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "haskell-tasuke@konoka": true,
-    "kyosei@konoka": true,
-    "nix-tasuke@konoka": true,
-    "programming-tasuke@konoka": true
-  },
-  "enableAllProjectMcpServers": true,
   "permissions": {
     "additionalDirectories": [
       "~/Desktop/aeson",
@@ -37,82 +22,7 @@
       "~/Desktop/unordered-containers",
       "~/Desktop/vector"
     ],
-    "allow": [
-      "Bash(actionlint:*)",
-      "Bash(cabal build:*)",
-      "Bash(cabal check:*)",
-      "Bash(cabal clean:*)",
-      "Bash(cabal configure:*)",
-      "Bash(cabal haddock:*)",
-      "Bash(cabal info:*)",
-      "Bash(cabal list-bin:*)",
-      "Bash(cabal path:*)",
-      "Bash(cabal repl:*)",
-      "Bash(cabal run:*)",
-      "Bash(cabal test:*)",
-      "Bash(cabal update:*)",
-      "Bash(cabal-gild:*)",
-      "Bash(changelog-lint -config .changelog-lint.toml:*)",
-      "Bash(deadnix:*)",
-      "Bash(dhall-to-yaml-ng:*)",
-      "Bash(dhall:*)",
-      "Bash(editorconfig-checker:*)",
-      "Bash(fourmolu:*)",
-      "Bash(gh * browse*)",
-      "Bash(gh * checks*)",
-      "Bash(gh * clone*)",
-      "Bash(gh * diff*)",
-      "Bash(gh * download*)",
-      "Bash(gh * list*)",
-      "Bash(gh * logs*)",
-      "Bash(gh * search*)",
-      "Bash(gh * status*)",
-      "Bash(gh * verify*)",
-      "Bash(gh * view*)",
-      "Bash(gh * watch*)",
-      "Bash(gh api *issues/*/comments*)",
-      "Bash(gh api *pulls/*/comments*)",
-      "Bash(gh api *pulls/*/reviews*)",
-      "Bash(gh browse:*)",
-      "Bash(gh search:*)",
-      "Bash(gh status:*)",
-      "Bash(git add:*)",
-      "Bash(git blame:*)",
-      "Bash(git branch:*)",
-      "Bash(git checkout:*)",
-      "Bash(git diff:*)",
-      "Bash(git fetch:*)",
-      "Bash(git log:*)",
-      "Bash(git ls-files:*)",
-      "Bash(git rev-parse:*)",
-      "Bash(git show:*)",
-      "Bash(git stash list:*)",
-      "Bash(git status:*)",
-      "Bash(git tag:*)",
-      "Bash(hlint:*)",
-      "Bash(nix build:*)",
-      "Bash(nix derivation show:*)",
-      "Bash(nix develop:*)",
-      "Bash(nix eval:*)",
-      "Bash(nix flake:*)",
-      "Bash(nix fmt:*)",
-      "Bash(nix run '.#generate-hlint')",
-      "Bash(nix search:*)",
-      "Bash(nix-fast-build:*)",
-      "Bash(nixfmt:*)",
-      "Bash(prettier:*)",
-      "Bash(shellcheck:*)",
-      "Bash(shfmt:*)",
-      "Bash(statix:*)",
-      "Bash(typos:*)",
-      "Bash(zizmor:*)",
-      "mcp__plugin_nix-tasuke_nixos"
-    ],
     "deny": [
-      "Bash(gh * delete*)",
-      "Bash(gh repo archive:*)",
-      "Bash(gh repo rename:*)",
-      "Bash(rm:*)",
       "Edit(~/Desktop/aeson/**)",
       "Edit(~/Desktop/bytestring/**)",
       "Edit(~/Desktop/containers/**)",
@@ -133,5 +43,21 @@
       "Edit(~/Desktop/unordered-containers/**)",
       "Edit(~/Desktop/vector/**)"
     ]
+  },
+  "enabledPlugins": {
+    "commit@konoka": true,
+    "haskell-tasuke@konoka": true,
+    "kyosei@konoka": true,
+    "nix-tasuke@konoka": true,
+    "programming-tasuke@konoka": true,
+    "research@konoka": true
+  },
+  "extraKnownMarketplaces": {
+    "konoka": {
+      "source": {
+        "source": "github",
+        "repo": "ncaq/konoka"
+      }
+    }
   }
 }

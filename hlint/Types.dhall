@@ -7,7 +7,7 @@ let Function
 
 let Hint
     : Type
-    = { lhs : Text, rhs : Text, note : Optional Text }
+    = { name : Optional Text, lhs : Text, rhs : Text, note : Optional Text }
 
 let Group
     : Type
