@@ -16,6 +16,27 @@ See the compatibility policy in the
 - Nix flake outputs `overlays.default` and `lib.haskellOverlay`,
   which add himari to the Haskell package sets of nixpkgs such as `haskellPackages`.
   They let projects use this himari while the one in nixpkgs is old or marked as broken
+- hlint hints to replace `Data.Text.pack (show x)` with `Data.Text.show x`
+  and `Data.Text.Lazy.pack (show x)` with `Data.Text.Lazy.show x`,
+  which text 2.1.2 added as the same function as `pack . show`.
+  `convert (show x)` is not covered, because hlint does not know its result type
+- `Himari.Char`: `Data.Char` re-exports, so `import Himari` provides functions
+  such as `isSpace`, `isDigit`, `ord`, `toLower`, and `toUpper`
+  (hiding the partial `chr`, `digitToInt`, and `intToDigit`,
+  which have the safe alternatives `chrMay`, `digitToIntMay`, and `intToDigitMay`,
+  and the constructors of `GeneralCategory`, whose names such as `Space` and `Control`
+  are too generic and likely to conflict).
+  Projects that also import `toLower` or `toUpper` of `Data.Text` unqualified
+  will get ambiguous names
+- Re-export the modules that the hlint rules import qualified with a fixed alias,
+  such as `Data.Text`, `Data.ByteString`, and `Data.Map.Strict`,
+  under their original names with Cabal's `reexported-modules`.
+  Projects no longer need `text`, `bytestring`, `containers`, `unordered-containers`,
+  `aeson`, or `vector` in `build-depends` only to import these modules.
+  Projects that keep depending on those packages directly do not get ambiguous modules
+- Document in the README how to start a new project
+  from the Nix flake templates `haskell-himari` and `haskell-nix-himari`
+  of [ncaq/nix-templates](https://github.com/ncaq/nix-templates)
 
 ### Changed
 

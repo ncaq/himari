@@ -93,7 +93,7 @@ showIOCpuThreshold = do
     "Configuration: CPU threshold = "
       <> T.pack (showFFloat (Just 1) (config' ^. cpuThreshold) "%")
       <> ", interval = "
-      <> T.pack (show $ config' ^. checkInterval)
+      <> T.show (config' ^. checkInterval)
       <> "s"
       <> ", max checks = "
-      <> T.pack (show $ config' ^. maxChecks)
+      <> T.show (config' ^. maxChecks)

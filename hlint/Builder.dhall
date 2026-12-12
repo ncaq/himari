@@ -65,7 +65,20 @@ let hint
     = \(lhs : Text) ->
       \(rhs : Text) ->
       \(note : Optional Text) ->
-        Types.Rule.Hint { hint = { lhs, rhs, note } }
+        Types.Rule.Hint { hint = { name = None Text, lhs, rhs, note } }
+
+let -- hlintはヒントの名前を省略するとlhsとrhsに現れる名前の差から推測します。
+    -- 推測では名前の修飾を無視するので、
+    -- `Data.Text.pack (show x)`を`Data.Text.show x`に書き換えるヒントは、
+    -- `Redundant pack`という提案の内容に合わない名前になります。
+    -- そのような場合はこの関数で名前を明示してください。
+    namedHint
+    : Text -> Text -> Text -> Optional Text -> Types.Rule
+    = \(name : Text) ->
+      \(lhs : Text) ->
+      \(rhs : Text) ->
+      \(note : Optional Text) ->
+        Types.Rule.Hint { hint = { name = Some name, lhs, rhs, note } }
 
 let useSafeConvert
     : Text -> Types.Rule
@@ -160,6 +173,7 @@ in  { restrictFunction
     , restrictReexportedByPrelude
     , functions
     , hint
+    , namedHint
     , useSafeConvert
     , enableGroup
     , preferModule

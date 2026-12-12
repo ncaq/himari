@@ -139,6 +139,43 @@ library
     Himari.Prelude.UUID
     Himari.SafePrelude
 
+  -- hlintの規約でqualified importして使うモジュールを、
+  -- 元の名前のまま再公開します。
+  -- 利用側はqualified importのためだけに、
+  -- `text`などを`build-depends`に書かなくて済みます。
+  -- 同じ名前で再公開したモジュールは元のパッケージのモジュールと衝突しないので、
+  -- 利用側が`text`などに直接依存していても曖昧にはなりません。
+  -- 対象は`hlint/rules/qualified-imports.dhall`で別名を決めているモジュールのうち、
+  -- `base`以外の`build-depends`のパッケージのものです。
+  -- `base`は利用側が必ず依存しているので対象にしません。
+  -- hlintでimportを禁止している`Data.Map`と`Data.IntMap`も対象にしません。
+  -- 別名の規約を増やした時はここにも足してください。
+  -- 両者が一致することは`Spec.ReexportedModulesSpec`が検査します。
+  reexported-modules:
+    Data.Aeson.Key,
+    Data.Aeson.KeyMap,
+    Data.ByteString,
+    Data.ByteString.Char8,
+    Data.ByteString.Lazy,
+    Data.ByteString.Lazy.Char8,
+    Data.Containers.ListUtils,
+    Data.HashMap.Lazy,
+    Data.HashMap.Strict,
+    Data.HashSet,
+    Data.IntMap.Lazy,
+    Data.IntMap.Strict,
+    Data.IntSet,
+    Data.Map.Lazy,
+    Data.Map.Strict,
+    Data.Sequence,
+    Data.Set,
+    Data.Text,
+    Data.Text.Lazy,
+    Data.Vector,
+    Data.Vector.Generic,
+    Data.Vector.Storable,
+    Data.Vector.Unboxed,
+
 test-suite himari-test
   import: basic
   type: exitcode-stdio-1.0
@@ -155,6 +192,7 @@ test-suite himari-test
     HlintSamples.ReexportHimariPrelude
     HlintSamples.ReexportImportForms
     HlintSamples.ReexportSafePrelude
+    HlintSamples.TextShow
     HlintSamples.UnliftioPreference
     Spec
     Spec.Himari.CharSpec
@@ -163,7 +201,9 @@ test-suite himari-test
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec
     Spec.HlintReexportSpec
+    Spec.HlintTextSpec
     Spec.HlintUnliftioSpec
+    Spec.ReexportedModulesSpec
     Spec.TitleSpec
 
   ghc-options:
