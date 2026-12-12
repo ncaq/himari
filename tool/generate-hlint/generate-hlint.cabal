@@ -6,6 +6,9 @@ description:
   A development tool of himari.
   It evaluates the Dhall sources in the hlint directory
   and writes or verifies .hlint.yaml at the project root.
+  It also writes or verifies the parts of fourmolu.yaml and README.md
+  copied from himari.cabal and the Dhall sources,
+  such as the version of himari and the recommended language extensions.
   This package is not published.
 
 license: Apache-2.0
@@ -71,11 +74,15 @@ library
     GenerateHlint.Dhall
     GenerateHlint.Exception
     GenerateHlint.Formatter
+    GenerateHlint.Fourmolu
     GenerateHlint.Generate
     GenerateHlint.Path
+    GenerateHlint.Readme
+    GenerateHlint.Source
     GenerateHlint.Yaml
 
   build-depends:
+    Cabal-syntax >=3.12,
     Diff >=1.0,
     base >=4.20,
     dhall >=1.42,

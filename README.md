@@ -148,6 +148,13 @@ nix flake init -t 'github:ncaq/nix-templates#haskell-nix-himari'
 himariを使うプロジェクトでは、
 以下の設定ファイルをセットアップすることを強く推奨します。
 
+設定ファイルの先頭の行には、
+コピー元のhimariのバージョンが書かれています。
+以下のコマンドのURLは、
+このREADMEと同じバージョンのリリースのタグを指しています。
+依存しているhimariのバージョンが違う場合は、
+URLのタグをそのバージョンに合わせてください。
+
 ### build-depends
 
 himariは、
@@ -202,7 +209,7 @@ hlintで警告を出すことで対処しています。
 既存の`.hlint.yaml`がある場合はマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/master/.hlint.yaml' -o '.hlint.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.6.4/.hlint.yaml' -o '.hlint.yaml'
 ```
 
 ### fourmolu
@@ -217,12 +224,141 @@ fourmoluは演算子の優先順位(fixity)を正しく解決するために、
 既存の`fourmolu.yaml`がある場合は`reexports`セクションをマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/master/fourmolu.yaml' -o 'fourmolu.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.6.4/fourmolu.yaml' -o 'fourmolu.yaml'
 ```
 
 > [!NOTE]
 > fourmolu.yamlにはhimari固有のフォーマット設定(indentation, column-limitなど)も含まれています。
 > 素朴な設定ですが、プロジェクトに合わせて適宜変更してください。
+
+### 言語拡張
+
+cabalファイルでは、
+以下の言語の版と言語拡張を有効にすることを推奨します。
+`NoImplicitPrelude`は、
+`Prelude`の代わりに`import Himari`を使うために必要です。
+
+<!-- generate-hlint: language-extensions begin -->
+
+```cabal
+default-language: GHC2024
+default-extensions:
+  ApplicativeDo
+  BlockArguments
+  CPP
+  DefaultSignatures
+  DerivingVia
+  DuplicateRecordFields
+  FunctionalDependencies
+  LexicalNegation
+  LinearTypes
+  MonadComprehensions
+  MultiWayIf
+  NegativeLiterals
+  NoFieldSelectors
+  NoImplicitPrelude
+  OverloadedLabels
+  OverloadedRecordDot
+  OverloadedStrings
+  ParallelListComp
+  PatternSynonyms
+  QualifiedDo
+  QuantifiedConstraints
+  QuasiQuotes
+  RecordWildCards
+  RecursiveDo
+  StrictData
+  TemplateHaskell
+  TypeData
+  TypeFamilies
+  TypeFamilyDependencies
+  ViewPatterns
+```
+
+<!-- generate-hlint: language-extensions end -->
+
+この一覧は、
+`.hlint.yaml`がコードを解析する時に有効にする言語拡張と同じものです。
+一覧に無い言語拡張を`default-extensions`に加えると、
+hlintがその言語拡張を使ったコードを解析できないことがあります。
+その場合は使うモジュールの先頭の`LANGUAGE`プラグマで有効にしてください。
+
+himari自身のcabalファイルは、
+`DerivingVia`と`TemplateHaskell`を`default-extensions`に含めていません。
+`Safe`とマークしたモジュールではこれらの言語拡張を有効にできないので、
+使うモジュールでだけ有効にしているためです。
+Safe Haskellを使わないプロジェクトでは、
+一覧の通りに有効にして問題ありません。
+
+### 設定ファイルをhimariの更新に追従させる
+
+コピーした設定ファイルは、
+himariを更新しても自動では変わりません。
+himariを更新したら設定ファイルも更新してください。
+
+Nixのflakeを使っているプロジェクトでは、
+himariのflakeの`lib`が提供する関数で、
+設定ファイルの更新と検査ができます。
+`lib`はhaskell.nixを評価せずに使えるので、
+GHCのビルドやダウンロードは発生しません。
+
+flakeのinputにhimariを追加します。
+
+```nix
+inputs.himari.url = "github:ncaq/himari/v1.1.6.4";
+```
+
+[flake-parts](https://flake.parts/)の`perSystem`では、
+以下のように更新のコマンドと検査を追加します。
+
+```nix
+perSystem =
+  { pkgs, ... }:
+  {
+    apps.update-himari-config = {
+      type = "app";
+      program = pkgs.lib.getExe (inputs.himari.lib.mkConfigFilesUpdate pkgs);
+    };
+    checks.himari-config-files = inputs.himari.lib.mkConfigFilesCheck pkgs {
+      ".hlint.yaml" = ./.hlint.yaml;
+      "fourmolu.yaml" = ./fourmolu.yaml;
+    };
+  };
+```
+
+以下のコマンドで、
+Gitのリポジトリのルートにある設定ファイルを、
+inputでロックしているバージョンのhimariのものに上書きします。
+
+```console
+nix run .#update-himari-config
+```
+
+引数にファイルの名前を並べると、
+そのファイルだけを更新します。
+独自の設定をマージしたファイルは、
+上書きせずに差分を見て手でマージしてください。
+
+```console
+nix run .#update-himari-config -- .hlint.yaml
+```
+
+`mkConfigFilesCheck`は、
+手元の設定ファイルがinputでロックしているバージョンのhimariのものと一致することを検査します。
+一致しない場合は、
+差分と更新のコマンドを表示して失敗します。
+himariのinputを更新した時に、
+設定ファイルの更新を忘れていれば`nix flake check`で気が付けます。
+
+内容をバイト単位で比べるので、
+独自の設定をマージしたファイルは検査の対象から外してください。
+フォーマッターが設定ファイルを書き換える場合も一致しなくなるので、
+設定ファイルをフォーマッターの対象から外してください。
+設定ファイルそのものは`inputs.himari.lib.configFiles`で参照できます。
+
+himariのflakeの`apps`には更新のコマンドを置いていません。
+`nix run`はappを探す時にhimariのflakeの`packages`も評価するので、
+haskell.nixの評価が必要になってしまうためです。
 
 ### AIエージェント向けのプラグイン
 

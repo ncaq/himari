@@ -20,6 +20,16 @@ data GenerateHlintException
     RemoteImportNotCached Text
   | -- | Dhallの評価結果がhlintの設定として期待するリストではなかった。
     RulesNotList
+  | -- | Dhallの評価結果に言語拡張を指定する`arguments`のルールが無かった。
+    LanguageExtensionsNotFound
+  | -- | Dhallソース以外の、生成の元にするファイルが見つからなかった。
+    SourceFileNotFound FilePath
+  | -- | Dhallソース以外の、生成の元にするファイルの文字コードがUTF-8ではなかった。
+    SourceFileNotUtf8 FilePath Text
+  | -- | cabalファイルを解析できなかった。
+    CabalFileUnreadable FilePath
+  | -- | READMEに書き換える場所を示す目印が無かった。目印の文字列を持ちます。
+    ReadmeMarkerNotFound FilePath Text
   | -- | 生成したYAMLを読み直せなかった。
     GeneratedYamlUnreadable Text
   | -- | 生成したYAMLを読み直した結果が元の値と一致しなかった。
@@ -28,10 +38,10 @@ data GenerateHlintException
     FormatterNotStarted Text
   | -- | フォーマッターが失敗した。終了コードと標準エラー出力を持ちます。
     FormatterFailed Int Text
-  | -- | 検査対象の`.hlint.yaml`が存在しなかった。
-    HlintYamlNotFound FilePath
-  | -- | `.hlint.yaml`が生成結果と一致しなかった。差分を持ちます。
-    HlintYamlOutOfDate FilePath Text
+  | -- | 検査対象のファイルが存在しなかった。
+    GeneratedFileNotFound FilePath
+  | -- | 生成結果と一致しないファイルがあった。ファイルごとの差分を持ちます。
+    GeneratedFilesOutOfDate (NonEmpty (FilePath, Text))
   deriving stock (Eq, Generic, Show)
 
 instance Exception GenerateHlintException where
@@ -60,6 +70,19 @@ message = \case
       <> "と一致しているか確認してください。"
   RulesNotList ->
     "Dhallの評価結果がリストではありません。hlintの設定はルールのリストである必要があります。"
+  LanguageExtensionsNotFound ->
+    "Dhallの評価結果に、-Xで言語拡張を指定するargumentsのルールがありません。"
+      <> "READMEに書く言語拡張の一覧を作れません。"
+  SourceFileNotFound path ->
+    "生成の元にするファイルが見つかりません: " <> T.pack path
+  SourceFileNotUtf8 path reason ->
+    "生成の元にするファイルがUTF-8として読めません: " <> T.pack path <> "\n" <> reason
+  CabalFileUnreadable path ->
+    "cabalファイルを解析できません: " <> T.pack path
+  ReadmeMarkerNotFound path marker ->
+    T.pack path
+      <> "に、言語拡張の一覧を書き込む場所を示す目印がありません: "
+      <> marker
   GeneratedYamlUnreadable reason ->
     "生成したYAMLを読み直せませんでした。YAMLの出力か整形の処理に問題があります。\n" <> reason
   GeneratedYamlChanged ->
@@ -68,12 +91,15 @@ message = \case
     "treefmtを起動できませんでした。PATHにtreefmtがあるか確認してください。\n" <> reason
   FormatterFailed code output ->
     "treefmtが終了コード" <> T.show code <> "で失敗しました。\n" <> output
-  HlintYamlNotFound path ->
+  GeneratedFileNotFound path ->
     "検査対象のファイルが見つかりません: " <> T.pack path <> "\n" <> regenerateHint
-  HlintYamlOutOfDate path difference ->
+  GeneratedFilesOutOfDate differences ->
+    T.intercalate "\n" $
+      toList (outOfDate <$> differences) <> [regenerateHint]
+ where
+  outOfDate (path, difference) =
     T.pack path
-      <> "がDhallソースから生成したものと一致しません。\n"
-      <> regenerateHint
+      <> "がDhallソースとhimari.cabalから生成したものと一致しません。"
       <> "\n差分(<が現在のファイル、>が生成結果):\n"
       <> difference
 

@@ -28,13 +28,18 @@ optionsParser = do
   checkOnly <-
     O.switch $
       O.long "check"
-        <> O.help "Do not write. Fail if .hlint.yaml differs from the generated one."
+        <> O.help "Do not write. Fail if any file differs from the generated content."
   pure Options{..}
 
 parserInfo :: O.ParserInfo Options
 parserInfo =
   O.info (optionsParser <**> O.helper) $
-    O.fullDesc <> O.progDesc "Generate .hlint.yaml of himari from the Dhall sources"
+    O.fullDesc
+      <> O.progDesc
+        ( "Generate .hlint.yaml of himari from the Dhall sources,"
+            <> " and update the parts of fourmolu.yaml and README.md"
+            <> " copied from himari.cabal and the Dhall sources"
+        )
 
 -- | 失敗の内容をエラーログとして標準エラー出力に書いて異常終了します。
 -- メッセージには日本語が含まれますが、

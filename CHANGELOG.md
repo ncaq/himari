@@ -13,6 +13,13 @@ See the compatibility policy in the
 
 ### Added
 
+- `lib.configFiles`, `lib.mkConfigFilesCheck`, and `lib.mkConfigFilesUpdate` flake outputs.
+  Projects using Nix flakes can check in their `checks`
+  that their copies of `.hlint.yaml` and `fourmolu.yaml` match those of the locked himari,
+  and overwrite the copies with a command made by `lib.mkConfigFilesUpdate`.
+  They do not evaluate haskell.nix, so no GHC is built or downloaded
+- Document the recommended language edition and extensions in the README.
+  The list is the same as the extensions that `.hlint.yaml` enables to parse code
 - Nix flake outputs `overlays.default` and `lib.haskellOverlay`,
   which add himari to the Haskell package sets of nixpkgs such as `haskellPackages`.
   They let projects use this himari while the one in nixpkgs is old or marked as broken
@@ -47,6 +54,9 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- Write the version of himari to the first line of `.hlint.yaml` and `fourmolu.yaml`,
+  so that their copies in other projects show which version they were taken from
+- Point the `curl` commands in the README to the release tag instead of `master`
 - Document in the README the criterion for hiding re-exported names:
   hide names that are both common enough to conflict with popular libraries
   and rarely used directly
