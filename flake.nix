@@ -522,7 +522,9 @@
         perSystem =
           { system, config, ... }:
           let
-            # 利用側の設定ファイル関数は通常のnixpkgsで検査します。
+            # haskell.nixのoverlayを適用していないnixpkgsです。
+            # 利用側に提供する関数の検査に使います。
+            # 利用側では普通のnixpkgsを渡すので、同じ条件で検査するためです。
             nixpkgsPackages = nixpkgs.legacyPackages.${system};
             pkgs = import nixpkgs {
               inherit system;
@@ -581,6 +583,8 @@
               '';
             };
             # `generate-hlint`が生成するファイルが、生成元と一致することを検査します。
+            # `.hlint.yaml`はDhallソースとhimari.cabalのバージョンから生成したものと一致すること、
+            # `fourmolu.yaml`と`README.md`はhimari.cabalやDhallソースから書き写す部分が最新であることを検査します。
             # Dhallソースの変更やバージョンの更新の後に再生成を忘れた場合に失敗します。
             generated-files-up-to-date =
               pkgs.runCommand "generated-files-up-to-date"
@@ -606,8 +610,8 @@
                   generate-hlint --project-root "$src" --check
                   touch "$out"
                 '';
-            # `mkConfigFilesCheck`が同じ設定ファイルのコピーを受け入れ、
-            # 内容の異なるコピーを拒否することを検査します。
+            # `mkConfigFilesCheck`が、himariの設定ファイルと同じコピーを受け入れて、
+            # 内容の違うコピーを差分と更新の方法を示して拒否することを検査します。
             config-files-check-test =
               let
                 accepted = mkConfigFilesCheck nixpkgsPackages {
@@ -621,6 +625,7 @@
                 );
               in
               nixpkgsPackages.runCommand "config-files-check-test" { } ''
+                # 受け入れる検査が成功することは、この参照によって依存としてビルドされることで確かめます。
                 : ${accepted}
                 log=${rejected}/testBuildFailure.log
                 grep -F -- '-indentation: 4' "$log"
@@ -628,7 +633,8 @@
                 grep -F -- 'update-himari-config -- fourmolu.yaml' "$log"
                 touch "$out"
               '';
-            # `mkConfigFilesUpdate`がGitリポジトリのルートに指定ファイルを書き出すことを検査します。
+            # `mkConfigFilesUpdate`で作ったコマンドが、
+            # 指定したファイルだけをGitのリポジトリのルートに書き出すことを検査します。
             config-files-update-test =
               nixpkgsPackages.runCommand "config-files-update-test"
                 {
@@ -643,13 +649,16 @@
                   cd project
                   git init --quiet
                   printf 'stale\n' > .hlint.yaml
+                  # サブディレクトリから実行してもリポジトリのルートに書き出すことを確かめます。
                   (cd sub && update-himari-config fourmolu.yaml)
                   cmp fourmolu.yaml ${configFiles."fourmolu.yaml"}
                   grep -qx stale .hlint.yaml
                   test ! -e sub/fourmolu.yaml
+                  # 引数を省略すると全てのファイルを更新します。
                   (cd sub && update-himari-config)
                   cmp .hlint.yaml ${configFiles.".hlint.yaml"}
                   test -w .hlint.yaml
+                  # 知らない名前が混ざっていたら、どのファイルも書き換えません。
                   printf 'stale\n' > .hlint.yaml
                   if update-himari-config .hlint.yaml unknown.yaml; then
                     exit 1
@@ -797,7 +806,7 @@
             apps = flake.apps // {
               generate-hlint = {
                 type = "app";
-                meta.description = "Generate .hlint.yaml from Dhall source";
+                meta.description = "Generate .hlint.yaml from Dhall source and sync the version";
                 # カレントディレクトリから上に向かってプロジェクトルートを探して書き出します。
                 # `nix flake check`の検査と同じコマンドで生成することになります。
                 program = pkgs.lib.getExe generate-hlint;
