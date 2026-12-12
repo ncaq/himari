@@ -413,18 +413,17 @@
             # himariと同じビルド計画に入れると依存解決ができないためです。
             # dhallはtemplate-haskellの上限でGHC 9.14にも対応していません。
             # nixpkgsは上限を緩めてビルドできるものを提供しています。
+            # 依存のhimariには、
+            # overlayで足した`himari-nixpkgs`と同じものがパッケージセットから選ばれます。
+            # `nix flake check`でビルドするものをそのまま使うので、
+            # nixpkgs版のhimariを2回コンパイルすることはありません。
+            # himariのテストは`.hlint.yaml`を読むので、
+            # テストが通らない状態では`generate-hlint`をビルドできません。
+            # Dhallのルールとそれを期待するテストを両方変える時は、
+            # 先にDhallだけを変えて`.hlint.yaml`を再生成してからテストを変えてください。
             generate-hlint-unwrapped =
               pkgs.haskellPackages.callCabal2nix "generate-hlint" ./tool/generate-hlint
-                {
-                  # `nix flake check`でビルドする`himari-nixpkgs`をそのまま使います。
-                  # テストを実行しないhimariを別に用意すると、
-                  # nixpkgs版のhimariを2回コンパイルすることになるためです。
-                  # himariのテストは`.hlint.yaml`を読むので、
-                  # テストが通らない状態では`generate-hlint`をビルドできません。
-                  # Dhallのルールとそれを期待するテストを両方変える時は、
-                  # 先にDhallだけを変えて`.hlint.yaml`を再生成してからテストを変えてください。
-                  himari = himari-nixpkgs;
-                };
+                { };
             # nixpkgsのDhall Preludeをキャッシュとして渡した`generate-hlint`。
             # Dhallはハッシュ付きのimportをまずキャッシュから探すので、
             # `prelude.dhall-lang.org`にアクセスせずサンドボックスの中でも生成できます。
