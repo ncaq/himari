@@ -64,6 +64,31 @@ import Himari
 同じシンボル名をexportしていて衝突してしまうものは仕方がないので、
 qualified importを使ってもらいます。
 
+### 一般的な名前で直接使うことが稀なものは再エクスポートしない
+
+再エクスポートした名前が定番のライブラリの名前と衝突すると、
+利用側は`import Himari hiding (...)`を書く必要があります。
+
+以下の両方に当てはまる名前は、
+再エクスポートから隠します。
+
+- 一般的な名前で、定番のライブラリの名前と衝突しやすい
+- himariを使うコードが直接使うことは稀である
+
+例えばlensの`Context`はHakyllの`Context`と衝突しますが、
+lensを使うコードでも直接書くことは稀なので隠しています。
+隠した名前も元のモジュールから明示的にimportすれば使えます。
+この基準で名前を隠した`Control.Lens`と`Text.Casing`は、
+himariが[`reexported-modules`で再公開](#build-depends)しているので、
+`lens`や`casing`を`build-depends`に足す必要はありません。
+
+一般的な名前でも、
+himariを使うコードでよく使うものは衝突しても再エクスポートします。
+よく使う名前を隠すと、
+衝突が起きない多くのモジュールでもimportを書き足す必要が出るからです。
+例えばUnliftIOの`try`はmegaparsecの`try`と衝突しますが、
+himariを使うコードでよく使うので再エクスポートしています。
+
 ### なるべく独自のシンボルを定義しない
 
 himariはrioで言う`RIO.Text`のような独自のシンボルを定義することをなるべく避けます。
@@ -148,6 +173,10 @@ import Himari
 [himari.cabal](./himari.cabal)の`reexported-modules`を参照してください。
 hlintの規約で別名を決めているモジュールのうち、
 `base`以外のパッケージのものです。
+加えて、
+一般的な名前を隠して再エクスポートしている`Control.Lens`と`Text.Casing`も再公開しています。
+隠した名前を元のモジュールからimportする時に、
+`lens`や`casing`を`build-depends`に書かずに済みます。
 
 以下の点に注意してください。
 

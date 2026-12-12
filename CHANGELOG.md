@@ -33,7 +33,9 @@ See the compatibility policy in the
   under their original names with Cabal's `reexported-modules`.
   Projects no longer need `text`, `bytestring`, `containers`, `unordered-containers`,
   `aeson`, or `vector` in `build-depends` only to import these modules.
-  Projects that keep depending on those packages directly do not get ambiguous modules
+  Projects that keep depending on those packages directly do not get ambiguous modules.
+  `Control.Lens` and `Text.Casing` are re-exported in the same way,
+  so projects can import the names hidden from them without `lens` or `casing` in `build-depends`
 - Document in the README how to start a new project
   from the Nix flake templates `haskell-himari` and `haskell-nix-himari`
   of [ncaq/nix-templates](https://github.com/ncaq/nix-templates)
@@ -45,9 +47,22 @@ See the compatibility policy in the
   or that force many design changes on applications, are breaking changes.
   Adding or removing re-exports and changing hlint rules are not,
   which differs from the PVP for removals
+- Document in the README the criterion for hiding re-exported names:
+  hide names that are both common enough to conflict with popular libraries
+  and rarely used directly
 
 ### Removed
 
+- Hide `Context` and `argument` of `Control.Lens` from the re-exports,
+  which conflict with `Context` of Hakyll and `argument` of optparse-applicative.
+  `Context'` is hidden together because it is a type synonym of `Context`.
+  `Control.Lens` is now re-exported through the new submodule `Himari.Prelude.Lens`.
+  Import them from `Control.Lens` explicitly if needed,
+  which does not require `lens` in `build-depends`
+- `Himari.Prelude.Casing`: Hide `Identifier` of `Text.Casing`,
+  which conflicts with `Identifier` of Hakyll.
+  Import it from `Text.Casing` explicitly if needed,
+  which does not require `casing` in `build-depends`
 - GHC 9.12.2 from `tested-with`.
   haskell.nix cannot build GHC 9.12.2 from source and its binary caches do not provide it,
   so CI cannot test himari with it.

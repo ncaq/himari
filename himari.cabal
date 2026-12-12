@@ -131,6 +131,7 @@ library
     Himari.Prelude.FilePath
     Himari.Prelude.Generics
     Himari.Prelude.Here
+    Himari.Prelude.Lens
     Himari.Prelude.Monoid
     Himari.Prelude.Process
     Himari.Prelude.Safe
@@ -150,8 +151,12 @@ library
   -- `base`は利用側が必ず依存しているので対象にしません。
   -- hlintでimportを禁止している`Data.Map`と`Data.IntMap`も対象にしません。
   -- 別名の規約を増やした時はここにも足してください。
-  -- 両者が一致することは`Spec.ReexportedModulesSpec`が検査します。
+  -- 一般的な名前を隠して再エクスポートしている`Control.Lens`と`Text.Casing`も再公開します。
+  -- 隠した名前を使う利用側が、
+  -- `lens`や`casing`を`build-depends`に書かずに元のモジュールからimportできるようにするためです。
+  -- 一覧が一致することは`Spec.ReexportedModulesSpec`が検査します。
   reexported-modules:
+    Control.Lens,
     Data.Aeson.Key,
     Data.Aeson.KeyMap,
     Data.ByteString,
@@ -175,6 +180,7 @@ library
     Data.Vector.Generic,
     Data.Vector.Storable,
     Data.Vector.Unboxed,
+    Text.Casing,
 
 test-suite himari-test
   import: basic
