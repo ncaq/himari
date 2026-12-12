@@ -73,6 +73,7 @@ reexports:
   - module Himari.SafePrelude exports "base" Numeric
   - module Himari.SafePrelude exports "base" Numeric.Natural
   - module Himari.SafePrelude exports "base" Prelude
+  - module Himari.SafePrelude exports "base" System.Exit
   - module Himari.SafePrelude exports "base" Text.Show
   - module Himari.SafePrelude exports "convertible" Data.Convertible
   - module Himari.SafePrelude exports "data-default" Data.Default
@@ -104,6 +105,7 @@ reexports:
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Data
   - module Himari.SafePrelude exports "himari" Himari.Prelude.FilePath
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Generics
+  - module Himari.SafePrelude exports "himari" Himari.Prelude.IOError
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Lens
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Monoid
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Safe
@@ -129,6 +131,9 @@ reexports:
 
   # Himari.Prelude.Generics → 外部モジュール
   - module Himari.Prelude.Generics exports "base" GHC.Generics
+
+  # Himari.Prelude.IOError → 外部モジュール
+  - module Himari.Prelude.IOError exports "base" System.IO.Error
 
   # Himari.Prelude.Lens → 外部モジュール
   - module Himari.Prelude.Lens exports "lens" Control.Lens

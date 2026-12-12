@@ -1524,6 +1524,18 @@
     - message: Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile.
       name: Himari.SafePrelude.appendFile
       within: []
+    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+      name: System.Exit.die
+      within: []
+    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+      name: Himari.die
+      within: []
+    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+      name: Himari.Prelude.die
+      within: []
+    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+      name: Himari.SafePrelude.die
+      within: []
 - functions:
     - message: Use Data.Text.uncons instead
       name: Data.Text.head

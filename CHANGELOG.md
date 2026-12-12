@@ -13,6 +13,18 @@ See the compatibility policy in the
 
 ### Added
 
+- Re-export `System.Exit` in `Himari.SafePrelude`,
+  such as `exitWith`, `exitFailure`, and `exitSuccess`.
+  They are fixed to `IO`, but are re-exported because there is no alternative for them
+- Re-export `System.IO.Error` in `Himari.SafePrelude`
+  through the new submodule `Himari.Prelude.IOError`,
+  such as `isDoesNotExistError` and `isPermissionError`,
+  hiding `catchIOError`, `modifyIOError`, and `tryIOError` that are fixed to `IO`.
+  `catchIOError` of `Control.Monad.Catch` is still exported,
+  and `tryIO` of `UnliftIO` is available through `Himari.Prelude`.
+  Import `modifyIOError` from `System.IO.Error` explicitly if needed
+- Warn `die` of `System.Exit` used directly or through himari,
+  because it writes `String` to stderr with an encoding that depends on the environment
 - `lib.configFiles`, `lib.mkConfigFilesCheck`, and `lib.mkConfigFilesUpdate` flake outputs.
   Projects using Nix flakes can check in their `checks`
   that their copies of `.hlint.yaml` and `fourmolu.yaml` match those of the locked himari,

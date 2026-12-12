@@ -95,6 +95,11 @@ let appendFile =
         "appendFile"
         appendFileMessage
 
+let dieMessage =
+      "Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure."
+
+let die = Builder.restrictReexportedBySafePrelude "System.Exit" "die" dieMessage
+
 let rules
     : List Types.Rule
     = [ Builder.functions
@@ -111,6 +116,7 @@ let rules
             # print
             # writeFile
             # appendFile
+            # die
           )
       ]
 

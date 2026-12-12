@@ -48,6 +48,12 @@ tests = do
         it "fromMaybe should NOT warn" $
           shouldNotWarnFunctionIn "useFromMaybe"
 
+        it "exitFailure should NOT warn" $
+          shouldNotWarnFunctionIn "useExitFailure"
+
+        it "isDoesNotExistError should NOT warn" $
+          shouldNotWarnFunctionIn "useIsDoesNotExistError"
+
       describe "UnliftIO versions exported by Himari should NOT warn" $ do
         forM_ unliftioDeclarations $ \declName ->
           it (convert declName <> " should NOT warn") $
@@ -102,6 +108,9 @@ tests = do
 
       it "singular should warn" $
         shouldWarnFunction "useSingular" "singular" "(^?)"
+
+      it "die should warn" $
+        shouldWarnFunction "useDie" "die" "use exitFailure"
 
       it "headMay should NOT warn" $
         shouldNotWarnFunctionIn "useHeadMay"
@@ -215,6 +224,7 @@ reexportedRestrictedFunctions =
   , ("useReadFile", "readFile", "Data.Text.IO.readFile")
   , ("useWriteFile", "writeFile", "Data.Text.IO.writeFile")
   , ("useAppendFile", "appendFile", "Data.Text.IO.appendFile")
+  , ("useDie", "die", "use exitFailure")
   , ("useSingular", "singular", "(^?)")
   , ("useUnsafeSingular", "unsafeSingular", "0 or >1 elements")
   , ("useUnsafePartsOf", "unsafePartsOf", "list length changes")
