@@ -1,4 +1,4 @@
-# himari 1.1.6.4 fourmolu configuration
+# himari 1.1.7.0 fourmolu configuration
 #
 # 先頭の行のバージョンは、himariのリポジトリで`nix run '.#generate-hlint'`が書き込みます。
 # 導入と更新の方法はREADMEを参照してください。
