@@ -1368,172 +1368,172 @@
       name: Safe.Foldable.findJustNote
       within: []
 - functions:
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: System.IO.getChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.getChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.Prelude.getChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.getChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: System.IO.getLine
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.getLine
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.Prelude.getLine
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.getLine
       within: []
-    - message: Lazy IO + env-dependent encoding. Use strict Text or ByteString.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: System.IO.getContents
       within: []
-    - message: Lazy IO + env-dependent encoding. Use strict Text or ByteString.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: Himari.getContents
       within: []
-    - message: Lazy IO + env-dependent encoding. Use strict Text or ByteString.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: Himari.Prelude.getContents
       within: []
-    - message: Lazy IO + env-dependent encoding. Use strict Text or ByteString.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: Himari.SafePrelude.getContents
       within: []
-    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.readFile or Data.ByteString.readFile.
+    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
       name: System.IO.readFile
       within: []
-    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.readFile or Data.ByteString.readFile.
+    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
       name: Himari.readFile
       within: []
-    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.readFile or Data.ByteString.readFile.
+    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
       name: Himari.Prelude.readFile
       within: []
-    - message: Lazy IO + env-dependent encoding. Use Data.Text.IO.readFile or Data.ByteString.readFile.
+    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
       name: Himari.SafePrelude.readFile
       within: []
-    - message: Lazy IO + env-dependent encoding.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: System.IO.interact
       within: []
-    - message: Lazy IO + env-dependent encoding.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: Himari.interact
       within: []
-    - message: Lazy IO + env-dependent encoding.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: Himari.Prelude.interact
       within: []
-    - message: Lazy IO + env-dependent encoding.
+    - message: Lazy String IO. Use strict Text or ByteString.
       name: Himari.SafePrelude.interact
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: System.IO.readIO
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: Himari.readIO
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: Himari.Prelude.readIO
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: Himari.SafePrelude.readIO
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: System.IO.readLn
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: Himari.readLn
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: Himari.Prelude.readLn
       within: []
-    - message: Env-dependent + partial (uses read).
+    - message: String IO + partial (uses read).
       name: Himari.SafePrelude.readLn
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: System.IO.putChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.putChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.Prelude.putChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.putChar
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: System.IO.putStr
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.putStr
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.Prelude.putStr
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.putStr
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: System.IO.putStrLn
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.putStrLn
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.Prelude.putStrLn
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.putStrLn
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: System.IO.print
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.print
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.Prelude.print
       within: []
-    - message: Encoding depends on LANG env. Use Text or ByteString.
+    - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.print
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.writeFile or Data.ByteString.writeFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
       name: System.IO.writeFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.writeFile or Data.ByteString.writeFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
       name: Himari.writeFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.writeFile or Data.ByteString.writeFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
       name: Himari.Prelude.writeFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.writeFile or Data.ByteString.writeFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
       name: Himari.SafePrelude.writeFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
       name: System.IO.appendFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
       name: Himari.appendFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
       name: Himari.Prelude.appendFile
       within: []
-    - message: Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile.
+    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
       name: Himari.SafePrelude.appendFile
       within: []
-    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+    - message: Writes String to stderr. Log with Text and use exitFailure.
       name: System.Exit.die
       within: []
-    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+    - message: Writes String to stderr. Log with Text and use exitFailure.
       name: Himari.die
       within: []
-    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+    - message: Writes String to stderr. Log with Text and use exitFailure.
       name: Himari.Prelude.die
       within: []
-    - message: Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure.
+    - message: Writes String to stderr. Log with Text and use exitFailure.
       name: Himari.SafePrelude.die
       within: []
 - functions:
@@ -1613,6 +1613,26 @@
       within: []
     - message: "Unsafe: no bounds check. Use Data.Text.drop instead"
       name: Data.Text.Unsafe.dropWord8
+      within: []
+- functions:
+    - message: Use Data.Text.IO.Utf8.readFile instead because the encoding of Data.Text.IO depends on the locale.
+      name: Data.Text.IO.readFile
+      within: []
+    - message: Use Data.Text.IO.Utf8.writeFile instead because the encoding of Data.Text.IO depends on the locale.
+      name: Data.Text.IO.writeFile
+      within: []
+    - message: Use Data.Text.IO.Utf8.appendFile instead because the encoding of Data.Text.IO depends on the locale.
+      name: Data.Text.IO.appendFile
+      within: []
+- functions:
+    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile with strict Text instead.
+      name: Data.Text.Lazy.IO.readFile
+      within: []
+    - message: Locale-dependent encoding. Use Data.ByteString.Lazy.writeFile with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.writeFile
+      within: []
+    - message: Locale-dependent encoding. Use Data.ByteString.Lazy.appendFile with Data.Text.Lazy.Encoding.encodeUtf8 instead.
+      name: Data.Text.Lazy.IO.appendFile
       within: []
 - hint:
     lhs: Data.Text.pack (show x)

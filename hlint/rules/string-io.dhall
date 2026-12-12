@@ -3,22 +3,28 @@ let Types = ../Types.dhall
 
 let Builder = ../Builder.dhall
 
-let dependLangMessage = "Encoding depends on LANG env. Use Text or ByteString."
+let -- 標準入出力のエンコーディングがロケールに従うことは問題にしません。
+    -- 端末のエンコーディングはロケールが宣言するもので、
+    -- 合わない文字は文字化けさせるより例外にして、ロケールの設定を直してもらう方がよいからです。
+    -- `Text`の標準入出力もロケールに従うので、禁止の理由は`String`であることです。
+    -- ファイルの中身のエンコーディングはロケールと関係が無いので、
+    -- ファイルを読み書きする関数には常にUTF-8で読み書きする`Data.Text.IO.Utf8`を案内します。
+    stringIOMessage =
+      "String IO. Use Text or ByteString."
 
 let getChar =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "getChar"
-        dependLangMessage
+        stringIOMessage
 
 let getLine =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "getLine"
-        dependLangMessage
+        stringIOMessage
 
-let getContentsMessage =
-      "Lazy IO + env-dependent encoding. Use strict Text or ByteString."
+let getContentsMessage = "Lazy String IO. Use strict Text or ByteString."
 
 let getContents =
       Builder.restrictReexportedBySafePrelude
@@ -27,7 +33,8 @@ let getContents =
         getContentsMessage
 
 let readFileMessage =
-      "Lazy IO + env-dependent encoding. Use Data.Text.IO.readFile or Data.ByteString.readFile."
+          "Lazy IO + locale-dependent encoding. "
+      ++  "Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile."
 
 let readFile =
       Builder.restrictReexportedBySafePrelude
@@ -35,7 +42,7 @@ let readFile =
         "readFile"
         readFileMessage
 
-let interactMessage = "Lazy IO + env-dependent encoding."
+let interactMessage = "Lazy String IO. Use strict Text or ByteString."
 
 let interact =
       Builder.restrictReexportedBySafePrelude
@@ -43,12 +50,12 @@ let interact =
         "interact"
         interactMessage
 
-let readIOMessage = "Env-dependent + partial (uses read)."
+let readIOMessage = "String IO + partial (uses read)."
 
 let readIO =
       Builder.restrictReexportedBySafePrelude "System.IO" "readIO" readIOMessage
 
-let readLnMessage = "Env-dependent + partial (uses read)."
+let readLnMessage = "String IO + partial (uses read)."
 
 let readLn =
       Builder.restrictReexportedBySafePrelude "System.IO" "readLn" readLnMessage
@@ -57,28 +64,29 @@ let putChar =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "putChar"
-        dependLangMessage
+        stringIOMessage
 
 let putStr =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "putStr"
-        dependLangMessage
+        stringIOMessage
 
 let putStrLn =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "putStrLn"
-        dependLangMessage
+        stringIOMessage
 
 let print =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "print"
-        dependLangMessage
+        stringIOMessage
 
 let writeFileMessage =
-      "Env-dependent encoding. Use Data.Text.IO.writeFile or Data.ByteString.writeFile."
+          "Locale-dependent encoding. "
+      ++  "Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile."
 
 let writeFile =
       Builder.restrictReexportedBySafePrelude
@@ -87,7 +95,8 @@ let writeFile =
         writeFileMessage
 
 let appendFileMessage =
-      "Env-dependent encoding. Use Data.Text.IO.appendFile or Data.ByteString.appendFile."
+          "Locale-dependent encoding. "
+      ++  "Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile."
 
 let appendFile =
       Builder.restrictReexportedBySafePrelude
@@ -95,8 +104,7 @@ let appendFile =
         "appendFile"
         appendFileMessage
 
-let dieMessage =
-      "Writes String to stderr with env-dependent encoding. Log with Text and use exitFailure."
+let dieMessage = "Writes String to stderr. Log with Text and use exitFailure."
 
 let die = Builder.restrictReexportedBySafePrelude "System.Exit" "die" dieMessage
 
