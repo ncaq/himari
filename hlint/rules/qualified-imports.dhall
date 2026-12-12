@@ -1,4 +1,7 @@
 -- qualified importのエイリアス名ガイドライン
+-- `base`以外のhimariが依存するパッケージのモジュールに別名を足した時は、
+-- `himari.cabal`の`reexported-modules`にも足してください。
+-- 両者が一致することは`Spec.ReexportedModulesSpec`が検査します。
 let Types = ../Types.dhall
 
 let Builder = ../Builder.dhall

@@ -14,8 +14,10 @@ import GenerateHlint
 import GenerateHlint.Check
 import GenerateHlint.Exception
 import GenerateHlint.Formatter
+import GenerateHlint.Fourmolu
 import GenerateHlint.Generate
 import GenerateHlint.Path
+import GenerateHlint.Readme
 import GenerateHlint.Yaml
 import Himari
 
@@ -23,28 +25,94 @@ import Himari
 -- `GenerateHlint`の同名の型と名前が衝突します。
 import Test.Sandwich hiding (Formatter, Options)
 
--- | Dhallソースを1つだけ持つ一時的なプロジェクトルートを作ってテストを実行します。
+-- | 生成の元にするファイルを持つ一時的なプロジェクトルートを作ってテストを実行します。
+-- 引数はDhallソースです。
+-- 他のファイルは`sampleCabal`などの内容で作ります。
 withProject :: (MonadUnliftIO m) => Text -> (FilePath -> m a) -> m a
 withProject source action =
   withSystemTempDirectory "generate-hlint-test" \root -> do
     createDirectoryIfMissing True (root </> takeDirectory dhallSourcePath)
-    liftIO $ TO.writeFile (root </> dhallSourcePath) source
+    liftIO do
+      TO.writeFile (root </> dhallSourcePath) source
+      TO.writeFile (root </> cabalFilePath) sampleCabal
+      TO.writeFile (root </> fourmoluYamlPath) sampleFourmolu
+      TO.writeFile (root </> readmePath) sampleReadme
     action root
 
+-- | テストのcabalファイルに書くバージョン。
+sampleVersion :: Text
+sampleVersion = "1.2.3.4"
+
+sampleCabal :: Text
+sampleCabal =
+  T.unlines
+    [ "cabal-version: 3.12"
+    , "name: himari"
+    , "version: " <> sampleVersion
+    ]
+
+-- | 先頭にバージョンの行を持たない手書きの`fourmolu.yaml`。
+sampleFourmolu :: Text
+sampleFourmolu = "# 手書きのコメント\nindentation: 2\n"
+
+-- | 古いタグを指す参照と、言語拡張の一覧を書き込む目印を持つREADME。
+sampleReadme :: Text
+sampleReadme =
+  T.unlines
+    [ "# sample"
+    , ""
+    , "curl -L 'https://raw.githubusercontent.com/ncaq/himari/v0.0.0.1/.hlint.yaml'"
+    , ""
+    , extensionsBeginMarker
+    , "old"
+    , extensionsEndMarker
+    ]
+
+-- | `sampleReadme`を生成した結果として期待する内容。
+expectedReadme :: Text
+expectedReadme =
+  T.unlines
+    [ "# sample"
+    , ""
+    , "curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.2.3.4/.hlint.yaml'"
+    , ""
+    , extensionsBeginMarker
+    , ""
+    , "```cabal"
+    , "default-language: GHC2024"
+    , "default-extensions:"
+    , "  BlockArguments"
+    , "  NoImplicitPrelude"
+    , "```"
+    , ""
+    , extensionsEndMarker
+    ]
+
 -- | リモートのimportを含まない小さなルール。
--- `None`のフィールドとYAMLでクォートが必要な文字列を含みます。
+-- 言語拡張を指定する`arguments`のルールと、
+-- `None`のフィールドとYAMLでクォートが必要な文字列を含むルールを持ちます。
+-- Dhallのリストは要素の型が揃っている必要があるので、実際のルールと同じく共用体にします。
 sampleSource :: Text
 sampleSource =
   T.unlines
-    [ "[ { hint = { lhs = \"foo x\", rhs = \"bar x\", note = None Text } }"
-    , ", { hint = { lhs = \"a: b\", rhs = \"'quoted'\", note = Some \"- note\" } }"
-    , "]"
+    [ "let Rule ="
+    , "      < Arguments : { arguments : List Text }"
+    , "      | Hint : { hint : { lhs : Text, rhs : Text, note : Optional Text } }"
+    , "      >"
+    , "in  [ Rule.Arguments"
+    , "        { arguments ="
+    , "          [ \"-XGHC2024\", \"-XBlockArguments\", \"--cpp-simple\", \"-XNoImplicitPrelude\" ]"
+    , "        }"
+    , "    , Rule.Hint { hint = { lhs = \"foo x\", rhs = \"bar x\", note = None Text } }"
+    , "    , Rule.Hint { hint = { lhs = \"a: b\", rhs = \"'quoted'\", note = Some \"- note\" } }"
+    , "    ]"
     ]
 
 sampleRules :: Value
 sampleRules =
   [aesonQQ|
-    [ { "hint": { "lhs": "foo x", "rhs": "bar x" } }
+    [ { "arguments": ["-XGHC2024", "-XBlockArguments", "--cpp-simple", "-XNoImplicitPrelude"] }
+    , { "hint": { "lhs": "foo x", "rhs": "bar x" } }
     , { "hint": { "lhs": "a: b", "rhs": "'quoted'", "note": "- note" } }
     ]
   |]
@@ -56,9 +124,20 @@ remoteSource =
 
 -- | 何も整形しないフォーマッター。
 -- テストの実行環境にはtreefmtが無いので、整形以外の流れをこれで検査します。
--- treefmtを使った生成は`nix flake check`の`hlint-yaml-up-to-date`が検査します。
+-- treefmtを使った生成は`nix flake check`の`generated-files-up-to-date`が検査します。
 unformatted :: (Applicative m) => Formatter m
 unformatted _ = pure
+
+-- | 生成結果から指定したファイルの内容を取り出します。
+contentOf :: (HasCallStack, MonadIO m) => FilePath -> [Generated] -> m ByteString
+contentOf path generated = case find (\file -> file.path == path) generated of
+  Just file -> pure file.content
+  Nothing -> expectationFailure $ path <> " is not generated"
+
+-- | 生成結果をプロジェクトルートに書き出します。
+writeGenerated :: (MonadIO m) => FilePath -> [Generated] -> m ()
+writeGenerated root generated =
+  for_ generated \file -> liftIO $ B.writeFile (root </> file.path) file.content
 
 -- | 指定したパスを読み取り専用にして処理を実行します。
 -- 一時ディレクトリを削除できるように、処理が終わったら書き込めるように戻します。
@@ -89,9 +168,15 @@ isRemoteImportNotCached = \case
   RemoteImportNotCached url -> "example.invalid" `T.isInfixOf` url
   _ -> False
 
+-- | 生成結果と一致しないファイルのパスの一覧。
+outOfDatePaths :: GenerateHlintException -> [FilePath]
+outOfDatePaths = \case
+  GeneratedFilesOutOfDate differences -> fst <$> toList differences
+  _ -> []
+
 isOutOfDate :: GenerateHlintException -> Bool
 isOutOfDate = \case
-  HlintYamlOutOfDate _ difference -> "stale" `T.isInfixOf` difference
+  GeneratedFilesOutOfDate differences -> any (T.isInfixOf "stale" . snd) differences
   _ -> False
 
 -- | オフラインのimportのテストがプロセスの環境変数を一時的に書き換えるので、
@@ -100,17 +185,28 @@ isOutOfDate = \case
 main :: IO ()
 main = runSandwichWithCommandLineArgs defaultOptions $ do
   describe "generate" $ do
-    it "starts with the header comment" $ withProject sampleSource \root -> do
-      let expected = TE.encodeUtf8 header
-      generated <- generate unformatted Nothing root
+    it "starts .hlint.yaml with the header comment" $ withProject sampleSource \root -> do
+      let expected = TE.encodeUtf8 $ header sampleVersion
+      generated <- contentOf hlintYamlPath =<< generate unformatted Nothing root
       B.take (B.length expected) generated `shouldBe` expected
+
+    it "writes the version of himari.cabal to the first line of .hlint.yaml" $
+      withProject sampleSource \root -> do
+        generated <- contentOf hlintYamlPath =<< generate unformatted Nothing root
+        take 1 (T.lines $ TE.decodeUtf8Lenient generated)
+          `shouldBe` ["# himari 1.2.3.4 hlint configuration"]
 
     it "writes YAML equivalent to the Dhall rules without None fields" $
       withProject sampleSource \root -> do
-        generated <- generate unformatted Nothing root
+        generated <- contentOf hlintYamlPath =<< generate unformatted Nothing root
         case Yaml.decodeEither' generated of
           Right (decoded :: Value) -> decoded `shouldBe` sampleRules
           Left err -> expectationFailure $ Yaml.prettyPrintParseException err
+
+    it "generates .hlint.yaml, fourmolu.yaml, and README.md" $
+      withProject sampleSource \root -> do
+        generated <- generate unformatted Nothing root
+        fmap (.path) generated `shouldBe` [hlintYamlPath, fourmoluYamlPath, readmePath]
 
     it "rejects rules that are not a list" $ withProject "{ group = True }" \root ->
       generate unformatted Nothing root `shouldThrow` (== RulesNotList)
@@ -120,6 +216,17 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
         generate unformatted Nothing root
           `shouldThrow` (== DhallSourceNotFound (root </> dhallSourcePath))
 
+    it "reports a missing cabal file" $ withProject sampleSource \root -> do
+      removeFile (root </> cabalFilePath)
+      generate unformatted Nothing root
+        `shouldThrow` (== SourceFileNotFound (root </> cabalFilePath))
+
+    it "reports a cabal file that cannot be parsed" $ withProject sampleSource \root -> do
+      liftIO . TO.writeFile (root </> cabalFilePath) $
+        T.unlines ["cabal-version: 3.12", "name: himari", "version: not-a-version"]
+      generate unformatted Nothing root
+        `shouldThrow` (== CabalFileUnreadable (root </> cabalFilePath))
+
     it "passes the output path and the rendered YAML to the formatter" $
       withProject sampleSource \root -> do
         let expectedPath = root </> hlintYamlPath
@@ -127,7 +234,7 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
             formatter path content = do
               path `shouldBe` expectedPath
               pure $ content <> suffix
-        generated <- generate formatter Nothing root
+        generated <- contentOf hlintYamlPath =<< generate formatter Nothing root
         B.takeEnd (B.length suffix) generated `shouldBe` suffix
 
     it "rejects a formatter that changes the meaning of the YAML" $
@@ -146,6 +253,90 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
         generate unformatted Nothing root `shouldThrow` \case
           DhallSourceNotUtf8 path _ -> path == root </> dhallSourcePath
           _ -> False
+
+  describe "fourmolu.yaml" $ do
+    it "adds the version line when the first line is not a version line" $
+      stampVersion "1.2.3.4" "indentation: 2\n"
+        `shouldBe` "# himari 1.2.3.4 fourmolu configuration\nindentation: 2\n"
+
+    it "replaces the version line and keeps the rest" $
+      stampVersion "1.2.3.4" "# himari 0.0.0.1 fourmolu configuration\n#\nindentation: 2\n"
+        `shouldBe` "# himari 1.2.3.4 fourmolu configuration\n#\nindentation: 2\n"
+
+    it "does not replace a version line of another tool" $
+      stampVersion "1.2.3.4" "# himari 0.0.0.1 hlint configuration\n"
+        `shouldBe` "# himari 1.2.3.4 fourmolu configuration\n# himari 0.0.0.1 hlint configuration\n"
+
+    it "is idempotent" $ do
+      let once = stampVersion "1.2.3.4" "indentation: 2\n"
+      stampVersion "1.2.3.4" once `shouldBe` once
+
+    it "is generated from the hand-written file" $ withProject sampleSource \root -> do
+      generated <- contentOf fourmoluYamlPath =<< generate unformatted Nothing root
+      generated
+        `shouldBe` TE.encodeUtf8 ("# himari 1.2.3.4 fourmolu configuration\n" <> sampleFourmolu)
+
+    it "reports a missing file" $ withProject sampleSource \root -> do
+      removeFile (root </> fourmoluYamlPath)
+      generate unformatted Nothing root
+        `shouldThrow` (== SourceFileNotFound (root </> fourmoluYamlPath))
+
+    it "reports a file that is not UTF-8" $ withProject sampleSource \root -> do
+      liftIO $ B.writeFile (root </> fourmoluYamlPath) "\xff\xfe"
+      generate unformatted Nothing root `shouldThrow` \case
+        SourceFileNotUtf8 path _ -> path == root </> fourmoluYamlPath
+        _ -> False
+
+  describe "README.md" $ do
+    it "replaces the tags of the raw file URLs and the flake references" $
+      stampReleaseRefs
+        "1.2.3.4"
+        ( T.unlines
+            [ "https://raw.githubusercontent.com/ncaq/himari/v0.0.0.1/.hlint.yaml"
+            , "github:ncaq/himari/v0.0.0.1#update-config"
+            ]
+        )
+        `shouldBe` T.unlines
+          [ "https://raw.githubusercontent.com/ncaq/himari/v1.2.3.4/.hlint.yaml"
+          , "github:ncaq/himari/v1.2.3.4#update-config"
+          ]
+
+    it "keeps references that are not release tags" $ do
+      let readme =
+            T.unlines
+              [ "https://raw.githubusercontent.com/ncaq/himari/master/.hlint.yaml"
+              , "github:ncaq/himari/vendor"
+              , "github:ncaq/himari/v.1"
+              , "https://github.com/ncaq/himari/v0.0.0.1"
+              ]
+      stampReleaseRefs "1.2.3.4" readme `shouldBe` readme
+
+    it "keeps the period at the end of a sentence" $
+      stampReleaseRefs "1.2.3.4" "github:ncaq/himari/v0.0.0.1."
+        `shouldBe` "github:ncaq/himari/v1.2.3.4."
+
+    it "extracts the language edition and the extensions from the arguments" $ do
+      extensions <- languageExtensions sampleRules
+      extensions `shouldBe` (Just "GHC2024", ["BlockArguments", "NoImplicitPrelude"])
+
+    it "rejects rules without language extensions" $
+      languageExtensions [aesonQQ|[{ "arguments": ["-XGHC2024", "--cpp-simple"] }]|]
+        `shouldThrow` (== LanguageExtensionsNotFound)
+
+    it "writes the language extensions between the markers and the release tags" $
+      withProject sampleSource \root -> do
+        generated <- contentOf readmePath =<< generate unformatted Nothing root
+        generated `shouldBe` TE.encodeUtf8 expectedReadme
+
+    it "is idempotent" $ do
+      stamped <- stampReadme readmePath sampleVersion sampleRules expectedReadme
+      stamped `shouldBe` expectedReadme
+
+    for_ [("begin", extensionsBeginMarker), ("end", extensionsEndMarker)] \(position, marker) ->
+      it ("reports a missing " <> position <> " marker") $ withProject sampleSource \root -> do
+        liftIO . TO.writeFile (root </> readmePath) $ T.replace marker "" sampleReadme
+        generate unformatted Nothing root
+          `shouldThrow` (== ReadmeMarkerNotFound (root </> readmePath) marker)
 
   describe "treefmtWith" $ do
     it "reports a command that cannot be started" $
@@ -178,7 +369,8 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
           -- ファイルではないものは読み飛ばされることも確かめます。
           createDirectory (cache </> "subdirectory")
           generated <-
-            withReadOnly [cacheFile, cache] $ generate unformatted (Just cache) root
+            withReadOnly [cacheFile, cache] $
+              contentOf hlintYamlPath =<< generate unformatted (Just cache) root
           case Yaml.decodeEither' generated of
             Right (decoded :: Value) -> decoded `shouldBe` sampleRules
             Left err -> expectationFailure $ Yaml.prettyPrintParseException err
@@ -211,23 +403,38 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
         `shouldThrow` (== DhallCacheNotFound (root </> "missing"))
 
   describe "check" $ do
-    it "accepts the generated file" $ withProject sampleSource \root -> do
-      generate unformatted Nothing root >>= liftIO . B.writeFile (root </> hlintYamlPath)
+    it "accepts the generated files" $ withProject sampleSource \root -> do
+      writeGenerated root =<< generate unformatted Nothing root
       check unformatted Nothing root
 
-    it "rejects a stale file with the difference" $ withProject sampleSource \root -> do
+    it "rejects a stale .hlint.yaml with the difference" $ withProject sampleSource \root -> do
+      writeGenerated root =<< generate unformatted Nothing root
       liftIO $ B.writeFile (root </> hlintYamlPath) "- stale: true\n"
       check unformatted Nothing root `shouldThrow` isOutOfDate
 
-    it "reports a missing file" $ withProject sampleSource \root ->
-      check unformatted Nothing root `shouldThrow` (== HlintYamlNotFound (root </> hlintYamlPath))
+    it "rejects a fourmolu.yaml with an old version line" $ withProject sampleSource \root -> do
+      writeGenerated root =<< generate unformatted Nothing root
+      liftIO . TO.writeFile (root </> fourmoluYamlPath) $
+        "# himari 0.0.0.1 fourmolu configuration\n" <> sampleFourmolu
+      check unformatted Nothing root
+        `shouldThrow` (\e -> outOfDatePaths e == [root </> fourmoluYamlPath])
+
+    it "reports all the files that differ at once" $ withProject sampleSource \root -> do
+      liftIO $ B.writeFile (root </> hlintYamlPath) "- stale: true\n"
+      let expected = (root </>) <$> [hlintYamlPath, fourmoluYamlPath, readmePath]
+      check unformatted Nothing root `shouldThrow` ((== expected) . outOfDatePaths)
+
+    it "reports a missing .hlint.yaml" $ withProject sampleSource \root ->
+      check unformatted Nothing root
+        `shouldThrow` (== GeneratedFileNotFound (root </> hlintYamlPath))
 
   describe "runWith" $ do
-    it "writes the generated file" $ withProject sampleSource \root -> do
+    it "writes the generated files" $ withProject sampleSource \root -> do
       runWith unformatted Options{projectRoot = Just root, dhallCache = Nothing, checkOnly = False}
       generated <- generate unformatted Nothing root
-      written <- liftIO $ B.readFile (root </> hlintYamlPath)
-      written `shouldBe` generated
+      for_ generated \file -> do
+        written <- liftIO $ B.readFile (root </> file.path)
+        written `shouldBe` file.content
 
     it "does not write in check mode" $ withProject sampleSource \root -> do
       let stale = "- stale: true\n"
@@ -236,6 +443,8 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
         `shouldThrow` isOutOfDate
       written <- liftIO $ B.readFile (root </> hlintYamlPath)
       written `shouldBe` stale
+      fourmolu <- liftIO $ TO.readFile (root </> fourmoluYamlPath)
+      fourmolu `shouldBe` sampleFourmolu
 
     it "passes an absolute path to the formatter for a relative project root" $
       withProject sampleSource \root -> do

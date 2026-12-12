@@ -1,4 +1,4 @@
-# himari hlint configuration
+# himari 1.1.6.4 hlint configuration
 #
 # このファイルはDhallによって自動生成されています。
 # 直接編集しないでください。
@@ -10,6 +10,9 @@
 # 使い方:
 #   * このファイルをプロジェクトルートに .hlint.yaml としてコピー
 #   * または .hlint.yaml から参照: - arguments: [--hint=path/to/this/.hlint.yaml]
+#
+# 導入と更新の方法はREADMEを参照してください。
+# https://github.com/ncaq/himari#セットアップ
 - arguments:
     - -XGHC2024
     - -XApplicativeDo
@@ -1611,6 +1614,16 @@
     - message: "Unsafe: no bounds check. Use Data.Text.drop instead"
       name: Data.Text.Unsafe.dropWord8
       within: []
+- hint:
+    lhs: Data.Text.pack (show x)
+    name: Use Data.Text.show
+    note: Data.Text.show is the same as Data.Text.pack . show
+    rhs: Data.Text.show x
+- hint:
+    lhs: Data.Text.Lazy.pack (show x)
+    name: Use Data.Text.Lazy.show
+    note: Data.Text.Lazy.show is the same as Data.Text.Lazy.pack . show
+    rhs: Data.Text.Lazy.show x
 - functions:
     - message: Use System.Process.Typed.runProcess_ instead for type-safe process execution.
       name: System.Process.callProcess
