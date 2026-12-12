@@ -65,12 +65,20 @@ import Himari.Prelude.Safe as Export
 import Himari.Prelude.Type as Export
 import Numeric as Export
 import Numeric.Natural as Export
+
+-- We want to hide functions fixed to 'IO' as much as possible.
+-- The functions of "System.Exit" are an exception.
+-- They are all fixed to 'IO', but our dependencies have no alternative for them,
+-- so we re-export them as they are.
 import System.Exit as Export
 
--- 'catchIOError' and 'tryIOError' are fixed to 'IO'.
+-- We hide 'catchIOError', 'modifyIOError', and 'tryIOError' because they are fixed to 'IO'.
 -- 'catchIOError' of "Control.Monad.Catch" is exported instead.
 -- Use 'tryIO' of "UnliftIO" re-exported by "Himari.Prelude" instead of 'tryIOError'.
-import System.IO.Error as Export hiding (catchIOError, tryIOError)
+-- 'modifyIOError' has no alternative, so import it from "System.IO.Error" explicitly if needed.
+-- 'ioError' is also fixed to 'IO', but "Prelude" exports the same entity,
+-- so hiding it here has no effect.
+import System.IO.Error as Export hiding (catchIOError, modifyIOError, tryIOError)
 import Text.Pretty.Simple as Export
 import Text.Show as Export
 import UnliftIO.Environment as Export
