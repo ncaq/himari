@@ -16,7 +16,8 @@ See the compatibility policy in the
 - Re-export `System.Exit` in `Himari.SafePrelude`,
   such as `exitWith`, `exitFailure`, and `exitSuccess`.
   They are fixed to `IO`, but are re-exported because there is no alternative for them
-- Re-export `System.IO.Error` in `Himari.SafePrelude`,
+- Re-export `System.IO.Error` in `Himari.SafePrelude`
+  through the new submodule `Himari.Prelude.IOError`,
   such as `isDoesNotExistError` and `isPermissionError`,
   hiding `catchIOError`, `modifyIOError`, and `tryIOError` that are fixed to `IO`.
   `catchIOError` of `Control.Monad.Catch` is still exported,
