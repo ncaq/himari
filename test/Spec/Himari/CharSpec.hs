@@ -3,7 +3,7 @@
 {- HLINT ignore "Avoid restricted function"  -}
 module Spec.Himari.CharSpec (tests) where
 
-import Data.Char (chr, digitToInt, intToDigit, isHexDigit, ord, toUpper)
+import Data.Char (chr, digitToInt, intToDigit)
 import Himari hiding (elements)
 import Test.QuickCheck
 import Test.Sandwich

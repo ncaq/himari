@@ -64,6 +64,31 @@ import Himari
 同じシンボル名をexportしていて衝突してしまうものは仕方がないので、
 qualified importを使ってもらいます。
 
+### 一般的な名前で直接使うことが稀なものは再エクスポートしない
+
+再エクスポートした名前が定番のライブラリの名前と衝突すると、
+利用側は`import Himari hiding (...)`を書く必要があります。
+
+以下の両方に当てはまる名前は、
+再エクスポートから隠します。
+
+- 一般的な名前で、定番のライブラリの名前と衝突しやすい
+- himariを使うコードが直接使うことは稀である
+
+例えばlensの`Context`はHakyllの`Context`と衝突しますが、
+lensを使うコードでも直接書くことは稀なので隠しています。
+隠した名前も元のモジュールから明示的にimportすれば使えます。
+この基準で名前を隠した`Control.Lens`と`Text.Casing`は、
+himariが[`reexported-modules`で再公開](#build-depends)しているので、
+`lens`や`casing`を`build-depends`に足す必要はありません。
+
+一般的な名前でも、
+himariを使うコードでよく使うものは衝突しても再エクスポートします。
+よく使う名前を隠すと、
+衝突が起きない多くのモジュールでもimportを書き足す必要が出るからです。
+例えばUnliftIOの`try`はmegaparsecの`try`と衝突しますが、
+himariを使うコードでよく使うので再エクスポートしています。
+
 ### なるべく独自のシンボルを定義しない
 
 himariはrioで言う`RIO.Text`のような独自のシンボルを定義することをなるべく避けます。
@@ -88,10 +113,93 @@ rioの`RIO.Text`のように個別にimportする必要はありません。
 GHCが警告を出してくれるので、
 気が付きやすいです。
 
+## テンプレート
+
+Nix Flakesで新しくプロジェクトを作る場合は、
+[ncaq/nix-templates: Flake templates](https://github.com/ncaq/nix-templates)
+にあるhimariを使うテンプレートを利用できます。
+
+テンプレートには、
+[セットアップ](#セットアップ)で説明している設定が最初から含まれています。
+
+プロジェクトのディレクトリで以下のどちらかのコマンドを実行してください。
+
+### haskell-himari
+
+nixpkgsのHaskellパッケージセットを使うテンプレートです。
+
+```console
+nix flake init -t 'github:ncaq/nix-templates#haskell-himari'
+```
+
+### haskell-nix-himari
+
+[haskell.nix](https://ican-group.github.io/haskell.nix/)を使うテンプレートです。
+
+haskell-himariに比べると重量級ですが、
+Cabalのソルバーによる柔軟な依存解決などの恩恵を受けられます。
+
+```console
+nix flake init -t 'github:ncaq/nix-templates#haskell-nix-himari'
+```
+
 ## セットアップ
 
 himariを使うプロジェクトでは、
 以下の設定ファイルをセットアップすることを強く推奨します。
+
+設定ファイルの先頭の行には、
+コピー元のhimariのバージョンが書かれています。
+以下のコマンドのURLは、
+このREADMEと同じバージョンのリリースのタグを指しています。
+依存しているhimariのバージョンが違う場合は、
+URLのタグをそのバージョンに合わせてください。
+
+### build-depends
+
+himariは、
+hlintの規約でqualified importして使うモジュールを、
+Cabalの`reexported-modules`で元の名前のまま再公開しています。
+`Data.Text`や`Data.ByteString`や`Data.Map.Strict`などです。
+
+そのため以下のようなimportのためだけに、
+`text`や`bytestring`や`containers`などを`build-depends`に書く必要はありません。
+
+```haskell
+import Data.Map.Strict qualified as Map
+import Data.Text qualified as T
+import Himari
+```
+
+```cabal
+  build-depends:
+    himari
+```
+
+再公開しているモジュールは、
+[himari.cabal](./himari.cabal)の`reexported-modules`を参照してください。
+hlintの規約で別名を決めているモジュールのうち、
+`base`以外のパッケージのものです。
+加えて、
+一般的な名前を隠して再エクスポートしている`Control.Lens`と`Text.Casing`も再公開しています。
+隠した名前を元のモジュールからimportする時に、
+`lens`や`casing`を`build-depends`に書かずに済みます。
+
+以下の点に注意してください。
+
+- 再公開していないモジュールを使う場合は、
+  これまで通りそのパッケージを`build-depends`に書いてください。
+  例えば`Data.Text.Encoding`や`Data.ByteString.Builder`です。
+- `text`などのバージョンはhimariの`build-depends`の範囲から選ばれます。
+  特定のバージョンの範囲が必要な場合は、
+  利用側の`build-depends`にも書いてください。
+- 利用側が`text`などに直接依存したままでも、
+  モジュールが曖昧になってコンパイルが通らなくなることはありません。
+  同じ名前で再公開したモジュールは元のモジュールと同じものとして扱われるためです。
+- GHCの`-Wunused-packages`は、
+  元のパッケージに直接依存している場合はimportをそのパッケージの利用として数えます。
+  そのため不要になった`text`などを`build-depends`に残していても警告は出ません。
+  不要になった依存は手で消してください。
 
 ### hlint
 
@@ -101,7 +209,7 @@ hlintで警告を出すことで対処しています。
 既存の`.hlint.yaml`がある場合はマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/master/.hlint.yaml' -o '.hlint.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.6.4/.hlint.yaml' -o '.hlint.yaml'
 ```
 
 ### fourmolu
@@ -116,12 +224,141 @@ fourmoluは演算子の優先順位(fixity)を正しく解決するために、
 既存の`fourmolu.yaml`がある場合は`reexports`セクションをマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/master/fourmolu.yaml' -o 'fourmolu.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.6.4/fourmolu.yaml' -o 'fourmolu.yaml'
 ```
 
 > [!NOTE]
 > fourmolu.yamlにはhimari固有のフォーマット設定(indentation, column-limitなど)も含まれています。
 > 素朴な設定ですが、プロジェクトに合わせて適宜変更してください。
+
+### 言語拡張
+
+cabalファイルでは、
+以下の言語の版と言語拡張を有効にすることを推奨します。
+`NoImplicitPrelude`は、
+`Prelude`の代わりに`import Himari`を使うために必要です。
+
+<!-- generate-hlint: language-extensions begin -->
+
+```cabal
+default-language: GHC2024
+default-extensions:
+  ApplicativeDo
+  BlockArguments
+  CPP
+  DefaultSignatures
+  DerivingVia
+  DuplicateRecordFields
+  FunctionalDependencies
+  LexicalNegation
+  LinearTypes
+  MonadComprehensions
+  MultiWayIf
+  NegativeLiterals
+  NoFieldSelectors
+  NoImplicitPrelude
+  OverloadedLabels
+  OverloadedRecordDot
+  OverloadedStrings
+  ParallelListComp
+  PatternSynonyms
+  QualifiedDo
+  QuantifiedConstraints
+  QuasiQuotes
+  RecordWildCards
+  RecursiveDo
+  StrictData
+  TemplateHaskell
+  TypeData
+  TypeFamilies
+  TypeFamilyDependencies
+  ViewPatterns
+```
+
+<!-- generate-hlint: language-extensions end -->
+
+この一覧は、
+`.hlint.yaml`がコードを解析する時に有効にする言語拡張と同じものです。
+一覧に無い言語拡張を`default-extensions`に加えると、
+hlintがその言語拡張を使ったコードを解析できないことがあります。
+その場合は使うモジュールの先頭の`LANGUAGE`プラグマで有効にしてください。
+
+himari自身のcabalファイルは、
+`DerivingVia`と`TemplateHaskell`を`default-extensions`に含めていません。
+`Safe`とマークしたモジュールではこれらの言語拡張を有効にできないので、
+使うモジュールでだけ有効にしているためです。
+Safe Haskellを使わないプロジェクトでは、
+一覧の通りに有効にして問題ありません。
+
+### 設定ファイルをhimariの更新に追従させる
+
+コピーした設定ファイルは、
+himariを更新しても自動では変わりません。
+himariを更新したら設定ファイルも更新してください。
+
+Nixのflakeを使っているプロジェクトでは、
+himariのflakeの`lib`が提供する関数で、
+設定ファイルの更新と検査ができます。
+`lib`はhaskell.nixを評価せずに使えるので、
+GHCのビルドやダウンロードは発生しません。
+
+flakeのinputにhimariを追加します。
+
+```nix
+inputs.himari.url = "github:ncaq/himari/v1.1.6.4";
+```
+
+[flake-parts](https://flake.parts/)の`perSystem`では、
+以下のように更新のコマンドと検査を追加します。
+
+```nix
+perSystem =
+  { pkgs, ... }:
+  {
+    apps.update-himari-config = {
+      type = "app";
+      program = pkgs.lib.getExe (inputs.himari.lib.mkConfigFilesUpdate pkgs);
+    };
+    checks.himari-config-files = inputs.himari.lib.mkConfigFilesCheck pkgs {
+      ".hlint.yaml" = ./.hlint.yaml;
+      "fourmolu.yaml" = ./fourmolu.yaml;
+    };
+  };
+```
+
+以下のコマンドで、
+Gitのリポジトリのルートにある設定ファイルを、
+inputでロックしているバージョンのhimariのものに上書きします。
+
+```console
+nix run .#update-himari-config
+```
+
+引数にファイルの名前を並べると、
+そのファイルだけを更新します。
+独自の設定をマージしたファイルは、
+上書きせずに差分を見て手でマージしてください。
+
+```console
+nix run .#update-himari-config -- .hlint.yaml
+```
+
+`mkConfigFilesCheck`は、
+手元の設定ファイルがinputでロックしているバージョンのhimariのものと一致することを検査します。
+一致しない場合は、
+差分と更新のコマンドを表示して失敗します。
+himariのinputを更新した時に、
+設定ファイルの更新を忘れていれば`nix flake check`で気が付けます。
+
+内容をバイト単位で比べるので、
+独自の設定をマージしたファイルは検査の対象から外してください。
+フォーマッターが設定ファイルを書き換える場合も一致しなくなるので、
+設定ファイルをフォーマッターの対象から外してください。
+設定ファイルそのものは`inputs.himari.lib.configFiles`で参照できます。
+
+himariのflakeの`apps`には更新のコマンドを置いていません。
+`nix run`はappを探す時にhimariのflakeの`packages`も評価するので、
+haskell.nixの評価が必要になってしまうためです。
 
 ### AIエージェント向けのプラグイン
 
@@ -224,6 +461,72 @@ hlintのルールの追加でも、
 
 あくまで開発環境として利用しているだけなので、
 himariを使うのにnixを利用する必要はありません。
+
+### nixpkgsの`haskellPackages`で使う
+
+nixpkgsの`haskellPackages`にもhimariは入っていますが、
+バージョンが古かったり、
+`broken`になっていてビルドできなかったりすることがあります。
+
+このflakeは、
+nixpkgsのHaskellパッケージセットにこのリポジトリのhimariを足すoverlayを提供しています。
+nixpkgsのhimariの`broken`が外れて、
+利用しているnixpkgsに届くまでの間の手段です。
+nixpkgsのものより新しいhimariを使いたい場合にも使えます。
+
+flakeのinputにhimariを追加します。
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    himari.url = "github:ncaq/himari";
+  };
+}
+```
+
+nixpkgsに`overlays.default`を当てると、
+`haskellPackages.himari`がこのリポジトリのhimariになります。
+`haskell.packages.ghc912`のような他のGHCのパッケージセットにも同じように足されます。
+
+```nix
+pkgs = import nixpkgs {
+  inherit system;
+  overlays = [ himari.overlays.default ];
+};
+```
+
+NixOSやhome-managerの設定では`nixpkgs.overlays`に追加します。
+
+```nix
+nixpkgs.overlays = [ inputs.himari.overlays.default ];
+```
+
+Haskellのパッケージセットに直接当てたい場合は`lib.haskellOverlay`を使います。
+`hfinal: hprev: { himari = ...; }`の形の関数です。
+
+```nix
+haskellPackages = pkgs.haskellPackages.extend himari.lib.haskellOverlay;
+```
+
+以下の点に注意してください。
+
+- himariのflakeのinputであるhaskell.nixなどが、
+  利用側の`flake.lock`に記録されます。
+  これらを`flake.lock`に入れたくない場合は、
+  `flake = false`でhimariのソースだけをinputにして、
+  `callCabal2nix`で組んでください
+- overlayはhimariの`nixpkgs`のinputやhaskell.nixを使わず、
+  overlayを当てたnixpkgsでビルドします。
+  なので`inputs.himari.inputs.nixpkgs.follows`のように、
+  nixpkgsを揃える必要はありません
+- 依存パッケージはoverlayを当てたnixpkgsのものを使います。
+  himariのCIが検証しているのは、
+  このリポジトリの`flake.lock`で固定したnixpkgsだけです。
+  依存パッケージのバージョンがhimariの依存関係の範囲を満たさないと、
+  ビルドに失敗することがあります
+- `callCabal2nix`はIFD(Import From Derivation)を使うので、
+  `allow-import-from-derivation`を無効にした環境では評価できません
 
 ### `nix flake show`が失敗する場合
 

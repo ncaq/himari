@@ -25,6 +25,9 @@ useReadFile = readFile "foo.txt"
 useSingular :: [Int] -> Int
 useSingular xs = xs ^. singular traverse
 
+useDie :: IO ()
+useDie = die "a"
+
 -- These should NOT trigger warnings
 useHeadMay :: [Int] -> Maybe Int
 useHeadMay = headMay

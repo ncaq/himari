@@ -9,7 +9,6 @@ module Himari.SafePrelude
 
 import Control.Applicative as Export
 import Control.DeepSeq as Export
-import Control.Lens as Export
 import Control.Monad as Export
 import Control.Monad.Cont as Export
 import Control.Monad.Logger as Export
@@ -60,11 +59,19 @@ import Himari.Prelude.Category as Export
 import Himari.Prelude.Data as Export
 import Himari.Prelude.FilePath as Export
 import Himari.Prelude.Generics as Export
+import Himari.Prelude.IOError as Export
+import Himari.Prelude.Lens as Export
 import Himari.Prelude.Monoid as Export
 import Himari.Prelude.Safe as Export
 import Himari.Prelude.Type as Export
 import Numeric as Export
 import Numeric.Natural as Export
+
+-- We want to hide functions fixed to 'IO' as much as possible.
+-- The functions of "System.Exit" are an exception.
+-- They are all fixed to 'IO', but our dependencies have no alternative for them,
+-- so we re-export them as they are.
+import System.Exit as Export
 import Text.Pretty.Simple as Export
 import Text.Show as Export
 import UnliftIO.Environment as Export

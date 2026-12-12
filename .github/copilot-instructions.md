@@ -64,6 +64,33 @@ nix flake check
 このプロジェクトのリンターというだけではなく、
 他のユーザにも配るhimariライブラリのリンター設定として開発しています。
 
+### `fourmolu.yaml`
+
+`fourmolu.yaml`は手書きのファイルですが、
+`.hlint.yaml`と同じく利用側にコピーしてもらう設定ファイルです。
+
+先頭の行のhimariのバージョンだけは、
+`nix run '.#generate-hlint'`が`himari.cabal`から書き込みます。
+直接編集しないでください。
+
+### `README.md`
+
+`README.md`のうち、
+リリースのタグを指すURLなどの参照のタグと、
+目印のコメントで囲んだ推奨する言語拡張の一覧は、
+`nix run '.#generate-hlint'`が書き込みます。
+直接編集しないでください。
+
+言語拡張の一覧は、
+`hlint/rules/parse-extensions.dhall`の`arguments`から書き写しています。
+
+### `himari.cabal`のバージョン
+
+`.hlint.yaml`と`fourmolu.yaml`と`README.md`には`himari.cabal`のバージョンが書かれています。
+リリースのためにバージョンを上げたら、
+`nix run '.#generate-hlint'`を実行して書き写してください。
+忘れると`nix flake check`の`generated-files-up-to-date`が失敗します。
+
 ### `CHANGELOG.md`
 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)形式で変更履歴を管理しています。
@@ -103,13 +130,16 @@ nix run '.#generate-hlint'
 ```
 
 コマンドで`.hlint.yaml`が新しく生成されます。
+同時に`fourmolu.yaml`と`README.md`の、
+`himari.cabal`やDhallソースから書き写す部分も更新されます。
 
 生成は`tool/generate-hlint`のHaskell製のコマンドが行います。
 Dhallの評価からYAMLの書き出し、
 treefmtによる整形までをこのコマンドが担当します。
 
 `nix flake check`は、
-`.hlint.yaml`がDhallソースから生成したものと一致することも検査します。
+`.hlint.yaml`がDhallソースから生成したものと一致することや、
+書き写した部分が最新であることも検査します。
 Dhallソースを変更したら再生成してください。
 この検査はNixのビルドとして行われるので、
 新規に追加したDhallファイルはGitにステージングする必要があります。
@@ -125,6 +155,8 @@ Dhallのルールとそれを期待するテストを両方変える時は、
 ### `tool/generate-hlint`
 
 `.hlint.yaml`を生成・検査するコマンドのHaskellパッケージです。
+`fourmolu.yaml`と`README.md`の、
+`himari.cabal`やDhallソースから書き写す部分の更新と検査もこのコマンドが行います。
 
 Hackageのdhallとdhall-jsonは依存の上限が古く、
 himariと同じビルド計画に入れられないので、

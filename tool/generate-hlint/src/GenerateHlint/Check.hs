@@ -1,4 +1,4 @@
--- | 既存の`.hlint.yaml`の検査。
+-- | 既存のファイルの検査。
 module GenerateHlint.Check
   ( check
   ) where
@@ -6,25 +6,31 @@ module GenerateHlint.Check
 import Data.Algorithm.Diff (getGroupedDiff)
 import Data.Algorithm.DiffOutput (ppDiff)
 import Data.ByteString qualified as B
+import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import GenerateHlint.Exception
 import GenerateHlint.Formatter
 import GenerateHlint.Generate
-import GenerateHlint.Path
 import Himari
 
--- | プロジェクトルートの`.hlint.yaml`が生成結果と一致することを検査します。
--- 一致しない場合は差分を持った`HlintYamlOutOfDate`を送出します。
+-- | プロジェクトルートの生成するファイルが全て生成結果と一致することを検査します。
+-- 存在しないファイルがある場合は`GeneratedFileNotFound`を送出します。
+-- 一致しないファイルがある場合は、
+-- 一致しないファイルの差分を全て持った`GeneratedFilesOutOfDate`を送出します。
 check :: (MonadThrow m, MonadUnliftIO m) => Formatter m -> Maybe FilePath -> FilePath -> m ()
 check formatter dhallCache root = do
-  let path = root </> hlintYamlPath
-  exists <- doesFileExist path
-  unless exists . throwM $ HlintYamlNotFound path
   generated <- generate formatter dhallCache root
-  committed <- liftIO $ B.readFile path
-  unless (committed == generated) . throwM $
-    HlintYamlOutOfDate path (diffText committed generated)
+  differences <- for generated \file -> do
+    let path = root </> file.path
+    exists <- doesFileExist path
+    unless exists . throwM $ GeneratedFileNotFound path
+    committed <- liftIO $ B.readFile path
+    pure $
+      if committed == file.content
+        then Nothing
+        else Just (path, diffText committed file.content)
+  for_ (NE.nonEmpty $ catMaybes differences) $ throwM . GeneratedFilesOutOfDate
 
 -- | 行単位の差分を人間が読める形にします。
 diffText :: ByteString -> ByteString -> Text
