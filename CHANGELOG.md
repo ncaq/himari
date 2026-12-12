@@ -53,6 +53,7 @@ See the compatibility policy in the
 
 - Hide `Context` and `argument` of `Control.Lens` from the re-exports,
   which conflict with `Context` of Hakyll and `argument` of optparse-applicative.
+  `Context'` is hidden together because it is a type synonym of `Context`.
   `Control.Lens` is now re-exported through the new submodule `Himari.Prelude.Lens`.
   Import them from `Control.Lens` explicitly if needed
 - `Himari.Prelude.Casing`: Hide `Identifier` of `Text.Casing`,
