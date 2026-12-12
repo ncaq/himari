@@ -297,6 +297,72 @@ hlintのルールの追加でも、
 あくまで開発環境として利用しているだけなので、
 himariを使うのにnixを利用する必要はありません。
 
+### nixpkgsの`haskellPackages`で使う
+
+nixpkgsの`haskellPackages`にもhimariは入っていますが、
+バージョンが古かったり、
+`broken`になっていてビルドできなかったりすることがあります。
+
+このflakeは、
+nixpkgsのHaskellパッケージセットにこのリポジトリのhimariを足すoverlayを提供しています。
+nixpkgsのhimariの`broken`が外れて、
+利用しているnixpkgsに届くまでの間の手段です。
+nixpkgsのものより新しいhimariを使いたい場合にも使えます。
+
+flakeのinputにhimariを追加します。
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    himari.url = "github:ncaq/himari";
+  };
+}
+```
+
+nixpkgsに`overlays.default`を当てると、
+`haskellPackages.himari`がこのリポジトリのhimariになります。
+`haskell.packages.ghc912`のような他のGHCのパッケージセットにも同じように足されます。
+
+```nix
+pkgs = import nixpkgs {
+  inherit system;
+  overlays = [ himari.overlays.default ];
+};
+```
+
+NixOSやhome-managerの設定では`nixpkgs.overlays`に追加します。
+
+```nix
+nixpkgs.overlays = [ inputs.himari.overlays.default ];
+```
+
+Haskellのパッケージセットに直接当てたい場合は`lib.haskellOverlay`を使います。
+`hfinal: hprev: { himari = ...; }`の形の関数です。
+
+```nix
+haskellPackages = pkgs.haskellPackages.extend himari.lib.haskellOverlay;
+```
+
+以下の点に注意してください。
+
+- himariのflakeのinputであるhaskell.nixなどが、
+  利用側の`flake.lock`に記録されます。
+  これらを`flake.lock`に入れたくない場合は、
+  `flake = false`でhimariのソースだけをinputにして、
+  `callCabal2nix`で組んでください
+- overlayはhimariの`nixpkgs`のinputやhaskell.nixを使わず、
+  overlayを当てたnixpkgsでビルドします。
+  なので`inputs.himari.inputs.nixpkgs.follows`のように、
+  nixpkgsを揃える必要はありません
+- 依存パッケージはoverlayを当てたnixpkgsのものを使います。
+  himariのCIが検証しているのは、
+  このリポジトリの`flake.lock`で固定したnixpkgsだけです。
+  依存パッケージのバージョンがhimariの依存関係の範囲を満たさないと、
+  ビルドに失敗することがあります
+- `callCabal2nix`はIFD(Import From Derivation)を使うので、
+  `allow-import-from-derivation`を無効にした環境では評価できません
+
 ### `nix flake show`が失敗する場合
 
 haskell.nixはIFD(Import From Derivation)を使用するため、
