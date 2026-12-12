@@ -87,6 +87,21 @@ See the compatibility policy in the
   hide names that are both common enough to conflict with popular libraries
   and rarely used directly
 
+### Fixed
+
+- The hlint messages for the `String` file IO functions `readFile`, `writeFile`, and `appendFile`
+  recommended `Data.Text.IO`, whose encoding also depends on the locale.
+  They now recommend `Data.Text.IO.Utf8`, which always reads and writes UTF-8
+- Warn `readFile`, `writeFile`, and `appendFile` of `Data.Text.IO` and `Data.Text.Lazy.IO`,
+  because the encoding of a file does not depend on the locale.
+  The messages recommend `Data.Text.IO.Utf8`,
+  or `Data.ByteString.Lazy` with `encodeUtf8` for writing lazy `Text`.
+  The standard IO and handle functions of these modules are not warned,
+  because following the locale is intended for terminals
+- The hlint messages for the other `String` IO functions, such as `putStrLn` and `getLine`,
+  no longer give the locale-dependent encoding as the reason,
+  because the `Text` functions they recommend follow the locale as well
+
 ### Removed
 
 - Hide `Context` and `argument` of `Control.Lens` from the re-exports,

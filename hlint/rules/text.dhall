@@ -82,11 +82,53 @@ let -- `show`した`String`を`pack`する代わりに、
           "${module}.show x"
           (Some "${module}.show is the same as ${module}.pack . show")
 
+let -- ファイルの中身のエンコーディングはロケールと関係が無いので、
+    -- ロケールに従ってファイルを読み書きする関数を制限して、
+    -- 常にUTF-8で読み書きする同じ名前の`Data.Text.IO.Utf8`の関数を案内します。
+    -- 標準入出力とハンドルの関数は対象にしません。
+    -- 端末のエンコーディングはロケールが宣言するもので、
+    -- ハンドルは相手がファイルか端末かをルールからは判断できないためです。
+    localeTextFileFunctions =
+      Builder.preferModule
+        "Data.Text.IO"
+        "Data.Text.IO.Utf8"
+        "because the encoding of Data.Text.IO depends on the locale."
+        [ "readFile", "writeFile", "appendFile" ]
+
+let -- `Data.Text.Lazy.IO`にはUTF-8で読み書きするモジュールがありません。
+    -- 読み込みは遅延IOも避けるために正格に読むことを案内します。
+    -- 書き出しは正格な`Text`に変換せずに済むように、
+    -- 遅延`ByteString`に符号化して書き出すことを案内します。
+    localeLazyTextFileFunctions =
+      let module = "Data.Text.Lazy.IO"
+
+      in  [ Builder.restrictInModule
+              module
+              "readFile"
+              (     "Lazy IO + locale-dependent encoding. "
+                ++  "Use Data.Text.IO.Utf8.readFile with strict Text instead."
+              )
+          , Builder.restrictInModule
+              module
+              "writeFile"
+              (     "Locale-dependent encoding. Use Data.ByteString.Lazy.writeFile"
+                ++  " with Data.Text.Lazy.Encoding.encodeUtf8 instead."
+              )
+          , Builder.restrictInModule
+              module
+              "appendFile"
+              (     "Locale-dependent encoding. Use Data.ByteString.Lazy.appendFile"
+                ++  " with Data.Text.Lazy.Encoding.encodeUtf8 instead."
+              )
+          ]
+
 let rules
     : List Types.Rule
     = [ Builder.functions (partialTextCommon "Data.Text")
       , Builder.functions (partialTextLazy "Data.Text.Lazy")
       , Builder.functions unsafeTextFunctions
+      , Builder.functions localeTextFileFunctions
+      , Builder.functions localeLazyTextFileFunctions
       , preferShow "Data.Text"
       , preferShow "Data.Text.Lazy"
       ]
