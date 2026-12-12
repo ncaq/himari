@@ -13,6 +13,9 @@ See the compatibility policy in the
 
 ### Added
 
+- Nix flake outputs `overlays.default` and `lib.haskellOverlay`,
+  which add himari to the Haskell package sets of nixpkgs such as `haskellPackages`.
+  They let projects use this himari while the one in nixpkgs is old or marked as broken
 - hlint hints to replace `Data.Text.pack (show x)` with `Data.Text.show x`
   and `Data.Text.Lazy.pack (show x)` with `Data.Text.Lazy.show x`,
   which text 2.1.2 added as the same function as `pack . show`.
