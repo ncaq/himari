@@ -148,9 +148,9 @@ nix flake init -t 'github:ncaq/nix-templates#haskell-nix-himari'
 himariを使うプロジェクトでは、
 以下の設定ファイルをセットアップすることを強く推奨します。
 
-設定ファイルの先頭の行には、
+`.hlint.yaml`と`fourmolu.yaml`の先頭の行には、
 コピー元のhimariのバージョンが書かれています。
-以下のコマンドのURLは、
+これらを取得する`curl`コマンドのURLは、
 このREADMEと同じバージョンのリリースのタグを指しています。
 依存しているhimariのバージョンが違う場合は、
 URLのタグをそのバージョンに合わせてください。
