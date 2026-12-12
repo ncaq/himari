@@ -11,6 +11,8 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+## [1.1.7.0] - 2026-12-12
+
 ### Added
 
 - `CapturedLog` export in `Himari.Logger`,
