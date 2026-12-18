@@ -82,7 +82,7 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^with-compiler: ghc-//p' cabal.project)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-      - uses: haskell-actions/setup@32491538473d282b03c60123adbd44def9677079 # v2.13.0
+      - uses: haskell-actions/setup@9f3ac506801e8cf9661c4418b85eac599d33e426 # v2.13.1
         id: setup
         with:
           ghc-version: ${{ steps.ghc.outputs.version }}
