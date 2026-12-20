@@ -1,14 +1,14 @@
 module Main (main) where
 
 import CheckConfig
-import Data.ByteString qualified as B
 import Data.List.NonEmpty (NonEmpty ((:|)))
 import Data.Text qualified as T
+import Data.Text.IO.Utf8 qualified as TO
 import Himari
 import Test.Sandwich hiding (Options)
 
 -- | テストで使うhimariの設定ファイルの名前と内容。
-sourceFiles :: [(FilePath, ByteString)]
+sourceFiles :: [(FilePath, Text)]
 sourceFiles =
   [ (".hlint.yaml", "- arguments: []\n")
   , ("fourmolu.yaml", "indentation: 2\n")
@@ -22,14 +22,14 @@ withDirectories action =
         copyDir = dir </> "copy"
     createDirectoryIfMissing True sourceDir
     createDirectoryIfMissing True copyDir
-    for_ sourceFiles \(name, content) -> liftIO $ B.writeFile (sourceDir </> name) content
+    for_ sourceFiles \(name, content) -> liftIO $ TO.writeFile (sourceDir </> name) content
     action sourceDir copyDir
 
 -- | 手元のコピーを書き出して、設定ファイルの名前との組を返します。
-writeCopy :: (MonadIO m) => FilePath -> FilePath -> ByteString -> m (FilePath, FilePath)
+writeCopy :: (MonadIO m) => FilePath -> FilePath -> Text -> m (FilePath, FilePath)
 writeCopy copyDir name content = do
   let path = copyDir </> name
-  liftIO $ B.writeFile path content
+  liftIO $ TO.writeFile path content
   pure (name, path)
 
 tests :: TopSpec

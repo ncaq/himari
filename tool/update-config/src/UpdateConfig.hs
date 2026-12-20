@@ -19,7 +19,6 @@ module UpdateConfig
   , updateConfigFiles
   ) where
 
-import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as BL
 import Data.List qualified as L
 import Data.List.NonEmpty qualified as NE
@@ -101,8 +100,9 @@ updateConfigFiles sourceDir root names = do
   let targets = if null names then known else filter (`elem` names) known
   for targets \name -> do
     let path = root </> name
-    content <- liftIO $ B.readFile (sourceDir </> name)
-    writeBinaryFileDurableAtomic path content
+    content <- liftIO $ TO.readFile (sourceDir </> name)
+    -- 書き出しが途中で失敗しても壊れたファイルが残らないように、アトミックに置き換えます。
+    writeBinaryFileDurableAtomic path $ TE.encodeUtf8 content
     -- ストアのファイルは読み取り専用なので、利用側で編集できる権限にします。
     -- 新しく作ったファイルは、
     -- Linuxでは誰でも書き込める`0666`、macOSでは`0600`のまま残るので、

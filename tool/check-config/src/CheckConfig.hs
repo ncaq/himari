@@ -13,13 +13,12 @@ module CheckConfig
   , checkConfigFiles
   ) where
 
-import Data.Algorithm.Diff (getGroupedDiff)
+import Data.Algorithm.Diff (PolyDiff (Both), getGroupedDiff)
 import Data.Algorithm.DiffOutput (ppDiff)
-import Data.ByteString qualified as B
 import Data.List qualified as L
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
-import Data.Text.Encoding qualified as TE
+import Data.Text.IO.Utf8 qualified as TO
 import Himari
 
 -- | コマンドラインから受け取る設定。
@@ -86,8 +85,8 @@ checkConfigFiles sourceDir copies = do
   for_ (NE.nonEmpty . filter (`notElem` known) $ fst <$> copies) \unknown ->
     throwM $ UnknownConfigFiles unknown known
   differences <- for copies \(name, copy) -> do
-    copied <- liftIO $ B.readFile copy
-    original <- liftIO $ B.readFile (sourceDir </> name)
+    copied <- liftIO $ TO.readFile copy
+    original <- liftIO $ TO.readFile (sourceDir </> name)
     pure $
       if copied == original
         then Nothing
@@ -95,7 +94,18 @@ checkConfigFiles sourceDir copies = do
   for_ (NE.nonEmpty $ catMaybes differences) $ throwM . ConfigFilesDiffer
 
 -- | 行単位の差分を人間が読める形にします。
-diffText :: ByteString -> ByteString -> Text
-diffText old new = T.pack . ppDiff $ getGroupedDiff (toLines old) (toLines new)
+--
+-- `T.lines`は末尾の改行の有無を区別しないので、
+-- 違いが末尾の改行だけの場合は行単位の差分が空になります。
+-- その場合は、末尾の改行の有無が異なることを説明します。
+diffText :: Text -> Text -> Text
+diffText old new =
+  case filter isChanged groupedDiff of
+    [] -> "末尾の改行の有無が異なります。\n"
+    _ -> T.pack $ ppDiff groupedDiff
  where
-  toLines = fmap T.unpack . T.lines . TE.decodeUtf8Lenient
+  groupedDiff = getGroupedDiff (toLines old) (toLines new)
+  toLines = fmap T.unpack . T.lines
+  isChanged = \case
+    Both{} -> False
+    _ -> True
