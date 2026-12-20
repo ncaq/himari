@@ -1,7 +1,12 @@
 # `cabal.project`をhaskell.nixでビルドするプロジェクトです。
 final: prev:
 let
-  inherit (import ../lib/versions.nix) ghc-version cabal-version hls-version;
+  inherit (import ../lib/versions.nix)
+    ghc-version
+    cabal-version
+    cabal-gild-version
+    hls-version
+    ;
 in
 {
   project = final.haskell-nix.cabalProject' {
@@ -88,7 +93,7 @@ in
     shell = {
       tools = {
         cabal = cabal-version;
-        cabal-gild = "1.6.0.4"; # treefmtで管理されているが広く使えるように。
+        cabal-gild = cabal-gild-version; # treefmtで管理されているが広く使えるように。
         haskell-language-server = hls-version;
         implicit-hie = "0.1.4.0";
       };

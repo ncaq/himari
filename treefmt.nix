@@ -4,7 +4,7 @@
 # `pkgs`は`perSystem`の`pkgs`で、開発環境と同じoverlayを当てたnixpkgsです。
 { pkgs, ... }:
 let
-  inherit (import ./nix/lib/versions.nix) ghc-version cabal-version;
+  inherit (import ./nix/lib/versions.nix) ghc-version cabal-version cabal-gild-version;
   mkWrapper = import ./nix/lib/wrapper.nix pkgs;
 in
 {
@@ -57,7 +57,7 @@ in
         name = "format-cabal";
         package = pkgs.project.hsPkgs.format-cabal.components.exes.format-cabal;
         path = [
-          (pkgs.haskell-nix.tool ghc-version "cabal-gild" "1.6.0.4")
+          (pkgs.haskell-nix.tool ghc-version "cabal-gild" cabal-gild-version)
           pkgs.git
         ];
       });

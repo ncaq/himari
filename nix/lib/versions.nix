@@ -14,5 +14,7 @@ in
 {
   ghc-version = "ghc${builtins.replaceStrings [ "." ] [ "" ] cabalHaskellGhcVersion}";
   cabal-version = "3.16.1.0";
+  # treefmtと開発環境のcabal-gildを揃えるために、ここで一緒に管理します。
+  cabal-gild-version = "1.6.0.4";
   hls-version = "2.13.0.0";
 }
