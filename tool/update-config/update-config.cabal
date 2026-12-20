@@ -58,10 +58,10 @@ common basic
     ViewPatterns
 
   build-depends:
-    base >=4.20,
-    bytestring >=0.12,
+    base >=4.20 && <4.23,
+    bytestring >=0.12 && <0.13,
     himari,
-    text >=2.1.2,
+    text >=2.1.2 && <2.2,
 
 library
   import: basic
@@ -71,7 +71,7 @@ library
     UpdateConfig
 
   build-depends:
-    unix >=2.8
+    unix >=2.8 && <2.9
 
 executable update-himari-config
   import: basic
@@ -83,7 +83,7 @@ executable update-himari-config
     -with-rtsopts=-N
 
   build-depends:
-    optparse-applicative >=0.18,
+    optparse-applicative >=0.18 && <0.20,
     update-config,
 
 test-suite update-config-test

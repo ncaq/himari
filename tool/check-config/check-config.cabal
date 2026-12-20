@@ -58,10 +58,10 @@ common basic
     ViewPatterns
 
   build-depends:
-    base >=4.20,
-    bytestring >=0.12,
+    base >=4.20 && <4.23,
+    bytestring >=0.12 && <0.13,
     himari,
-    text >=2.1.2,
+    text >=2.1.2 && <2.2,
 
 library
   import: basic
@@ -71,7 +71,7 @@ library
     CheckConfig
 
   build-depends:
-    Diff >=1.0
+    Diff >=1.0 && <2.1
 
 executable check-himari-config
   import: basic
@@ -84,7 +84,7 @@ executable check-himari-config
 
   build-depends:
     check-config,
-    optparse-applicative >=0.18,
+    optparse-applicative >=0.18 && <0.20,
 
 test-suite check-config-test
   import: basic
