@@ -234,13 +234,13 @@
             # hlsからパッケージを取ってくる。
             inherit (tool-haskell-language-server.project.hsPkgs.fourmolu.components.exes) fourmolu;
             inherit (tool-haskell-language-server.project.hsPkgs.hlint.components.exes) hlint;
-            # エディタは`haskell-language-server-wrapper`という名前でHLSを起動するので、
-            # その名前で同じHLSを起動できるようにします。
-            haskell-language-server-wrapper = mkWrapper final {
-              name = "haskell-language-server-wrapper";
-              package = tool-haskell-language-server;
-              exe = "haskell-language-server";
-            };
+            # エディタは`haskell-language-server-wrapper`という名前でHLSを起動します。
+            # HLS本来のwrapperはプロジェクトのGHCのバージョンを調べて、
+            # `PATH`にある対応するHLSを起動するので、
+            # `flake.variants`のシェルでもそのシェルのHLSが使われます。
+            inherit (tool-haskell-language-server.project.hsPkgs.haskell-language-server.components.exes)
+              haskell-language-server-wrapper
+              ;
           }
         )
         (final: prev: {
