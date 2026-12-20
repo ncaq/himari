@@ -7,6 +7,9 @@ description:
   It overwrites the config files at the root of the Git repository,
   such as .hlint.yaml and fourmolu.yaml,
   with those of himari.
+  It sets the permissions of the files with the unix package,
+  so it is not buildable on Windows,
+  where Nix, which builds this tool, does not run either.
   This package is not published.
 
 license: Apache-2.0
@@ -17,6 +20,10 @@ category: Development
 build-type: Simple
 
 common basic
+  -- unixパッケージはWindowsでビルドできません。
+  -- このtoolはNixからだけ使うので、Windowsではビルドしません。
+  if os(windows)
+    buildable: False
   ghc-options:
     -Wall
     -Wcompat
