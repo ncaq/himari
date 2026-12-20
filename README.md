@@ -299,8 +299,9 @@ himariを更新したら設定ファイルも更新してください。
 Nixのflakeを使っているプロジェクトでは、
 himariのflakeの`lib`が提供する関数で、
 設定ファイルの更新と検査ができます。
-`lib`はhaskell.nixを評価せずに使えるので、
-GHCのビルドやダウンロードは発生しません。
+`lib`はhaskell.nixを評価せずに使えます。
+更新と検査のコマンドはHaskellで書かれていて、
+渡したnixpkgsの`haskellPackages`でhimariと一緒にビルドします。
 
 flakeのinputにhimariを追加します。
 
