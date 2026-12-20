@@ -17,12 +17,23 @@ module FormatCabal
   , formatWith
   ) where
 
+import Control.Monad.Catch (MonadThrow, throwM)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as BL
+import Data.Foldable (for_, toList)
+import Data.List.NonEmpty (NonEmpty)
 import Data.List.NonEmpty qualified as NE
+import Data.Maybe (catMaybes)
+import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import Himari
+import GHC.Generics (Generic)
+import System.Exit (ExitCode (..))
+import System.FilePath (takeDirectory, (</>))
+import System.Process.Typed (proc, readProcess, setWorkingDir)
+import UnliftIO (Exception (..), MonadUnliftIO, catchIO, pooledForConcurrently)
+import UnliftIO.Directory (getCurrentDirectory)
+import Prelude
 
 -- | このコマンドが原因を説明できる失敗。
 data FormatCabalException

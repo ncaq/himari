@@ -6,6 +6,8 @@ description:
   A development tool of himari that treefmt runs.
   It runs cabal check in the directory of each cabal file that treefmt passes,
   because cabal check takes no file and checks the package of the current directory.
+  Except for the test suite, it does not depend on himari,
+  so that editing himari never stops nix fmt.
   This package is not published.
 
 license: Apache-2.0
@@ -59,8 +61,11 @@ common basic
   build-depends:
     base >=4.20,
     bytestring >=0.12,
-    himari,
+    exceptions >=0.10,
+    filepath >=1.5,
     text >=2.1.2,
+    typed-process >=0.2.13,
+    unliftio >=0.2.25,
 
 library
   import: basic
@@ -96,5 +101,7 @@ test-suite check-cabal-test
     -with-rtsopts=-N
 
   build-depends:
+    -- テストは`nix fmt`でビルドしないので、himariに依存して構いません。
     check-cabal,
+    himari,
     sandwich,

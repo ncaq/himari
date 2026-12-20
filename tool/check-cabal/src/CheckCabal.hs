@@ -12,13 +12,23 @@ module CheckCabal
   , checkWith
   ) where
 
+import Control.Monad (unless)
+import Control.Monad.Catch (MonadThrow, throwM)
 import Data.ByteString.Lazy qualified as BL
 import Data.Containers.ListUtils (nubOrd)
+import Data.Foldable (for_, toList)
+import Data.List.NonEmpty (NonEmpty)
 import Data.List.NonEmpty qualified as NE
+import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Text.IO.Utf8 qualified as TO
-import Himari
+import GHC.Generics (Generic)
+import System.Exit (ExitCode (..))
+import System.FilePath (takeDirectory)
+import System.Process.Typed (proc, readProcess, setWorkingDir)
+import UnliftIO (Exception (..), MonadUnliftIO, catchIO, liftIO, pooledForConcurrently)
+import Prelude
 
 -- | このコマンドが原因を説明できる失敗。
 data CheckCabalException

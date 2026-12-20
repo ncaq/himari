@@ -7,6 +7,8 @@ description:
   It formats all of the cabal files tracked by Git with cabal-gild,
   whichever files treefmt passes,
   because the module discovery of cabal-gild depends on the Haskell sources.
+  Except for the test suite, it does not depend on himari,
+  so that editing himari never stops nix fmt.
   This package is not published.
 
 license: Apache-2.0
@@ -60,8 +62,11 @@ common basic
   build-depends:
     base >=4.20,
     bytestring >=0.12,
-    himari,
+    exceptions >=0.10,
+    filepath >=1.5,
     text >=2.1.2,
+    typed-process >=0.2.13,
+    unliftio >=0.2.25,
 
 library
   import: basic
@@ -94,5 +99,7 @@ test-suite format-cabal-test
     -with-rtsopts=-N
 
   build-depends:
+    -- テストは`nix fmt`でビルドしないので、himariに依存して構いません。
     format-cabal,
+    himari,
     sandwich,

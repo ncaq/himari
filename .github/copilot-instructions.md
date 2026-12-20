@@ -190,6 +190,11 @@ himariと同じビルド計画でビルドします。
   treefmtから実行して、
   渡されたcabalファイルのディレクトリごとに`cabal check`を実行します
 
+`tool/format-cabal`と`tool/check-cabal`は、
+テストスイートを除いてhimariに依存させていません。
+`nix fmt`がこれらをビルドするので、
+himariの編集中のコンパイルエラーで`nix fmt`が動かなくなるのを避けるためです。
+
 flakeの中でシェルスクリプトを書く代わりに、
 ロジックを持つ処理はこのようなHaskellのパッケージとして切り出しています。
 引数や`PATH`を足すだけのラッパーは、
