@@ -27,7 +27,13 @@ import Data.Text.Encoding qualified as TE
 import Data.Text.IO.Utf8 qualified as TO
 import Himari
 import System.Posix.Files (setFileMode)
-import System.Posix.IO (closeFd, createFile)
+import System.Posix.IO
+  ( OpenFileFlags (..)
+  , OpenMode (WriteOnly)
+  , closeFd
+  , defaultFileFlags
+  , openFd
+  )
 
 -- | コマンドラインから受け取る設定。
 data Options = Options
@@ -102,17 +108,33 @@ updateConfigFiles sourceDir root names = do
   for targets \name -> do
     let path = root </> name
     content <- liftIO $ TO.readFile (sourceDir </> name)
-    -- unliftioのアトミックな書き出しは、書き出す先が無いと、
-    -- 一時ファイルに`0666`を付けてから置き換えるので、
-    -- `setFileMode`までの間だけ誰でも書き込めるファイルが見えてしまいます。
-    -- 既存のファイルがあればその権限を一時ファイルに引き継ぐので、
-    -- 先に`0644`の空のファイルを作っておきます。
-    -- umaskが効くので`0644`より緩くはなりません。
-    exists <- doesFileExist path
-    unless exists . liftIO $ bracket (createFile path 0o644) closeFd (const $ pure ())
+    created <- createEmptyFile path
     -- 書き出しが途中で失敗しても壊れたファイルが残らないように、アトミックに置き換えます。
-    writeBinaryFileDurableAtomic path $ TE.encodeUtf8 content
+    -- 失敗した時は、自分で作った空のファイルも残さないように消します。
+    writeBinaryFileDurableAtomic path (TE.encodeUtf8 content)
+      `onException` when created (removeFile path)
     -- ストアのファイルは読み取り専用なので、利用側で編集できる権限にします。
     -- 既存のコピーの権限や、umaskで狭まった権限に関わらず`0644`にします。
     liftIO $ setFileMode path 0o644
     pure path
+
+-- | 書き出す先に何も無い時だけ、`0644`の空のファイルを作ります。
+-- 作った場合は`True`を返します。
+--
+-- unliftioのアトミックな書き出しは、書き出す先が無いと、
+-- 一時ファイルに`0666`を付けてから置き換えるので、
+-- `setFileMode`までの間だけ誰でも書き込めるファイルが見えてしまいます。
+-- 既存のファイルがあればその権限を一時ファイルに引き継ぐので、
+-- 先に空のファイルを作っておきます。
+-- umaskが効くので`0644`より緩くはなりません。
+--
+-- `O_EXCL`と`O_NOFOLLOW`で開くので、
+-- シンボリックリンクを辿らず、既存のファイルの中身も消しません。
+-- 何かが既にある場合は、作らずに`False`を返します。
+createEmptyFile :: (MonadThrow m, MonadUnliftIO m) => FilePath -> m Bool
+createEmptyFile path =
+  liftIO (True <$ bracket (openFd path WriteOnly flags) closeFd (const $ pure ()))
+    `catchIO` \exception ->
+      if isAlreadyExistsError exception then pure False else throwM exception
+ where
+  flags = defaultFileFlags{creat = Just 0o644, exclusive = True, nofollow = True}
