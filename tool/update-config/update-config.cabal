@@ -95,4 +95,5 @@ test-suite update-config-test
 
   build-depends:
     sandwich,
+    unix,
     update-config,

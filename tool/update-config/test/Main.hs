@@ -1,7 +1,9 @@
 module Main (main) where
 
+import Data.Bits ((.&.), (.|.))
 import Data.ByteString qualified as B
 import Himari
+import System.Posix.Files (fileMode, getFileStatus, groupWriteMode, otherWriteMode)
 import Test.Sandwich hiding (Options)
 import UpdateConfig
 
@@ -90,6 +92,12 @@ tests = do
       written `shouldBe` sourceContent ".hlint.yaml"
       updatedPermissions <- getPermissions path
       writable updatedPermissions `shouldBe` True
+
+    it "creates a file that only the owner can write" $ withRepository \sourceDir root -> do
+      let path = root </> "fourmolu.yaml"
+      void $ updateConfigFiles sourceDir root ["fourmolu.yaml"]
+      status <- liftIO $ getFileStatus path
+      (fileMode status .&. (groupWriteMode .|. otherWriteMode)) `shouldBe` 0
 
     it "writes nothing when any name is unknown" $ withRepository \sourceDir root -> do
       let path = root </> ".hlint.yaml"
