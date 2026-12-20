@@ -27,6 +27,7 @@ import Data.Text.Encoding qualified as TE
 import Data.Text.IO.Utf8 qualified as TO
 import Himari
 import System.Posix.Files (setFileMode)
+import System.Posix.IO (closeFd, createFile)
 
 -- | コマンドラインから受け取る設定。
 data Options = Options
@@ -101,11 +102,17 @@ updateConfigFiles sourceDir root names = do
   for targets \name -> do
     let path = root </> name
     content <- liftIO $ TO.readFile (sourceDir </> name)
+    -- unliftioのアトミックな書き出しは、書き出す先が無いと、
+    -- 一時ファイルに`0666`を付けてから置き換えるので、
+    -- `setFileMode`までの間だけ誰でも書き込めるファイルが見えてしまいます。
+    -- 既存のファイルがあればその権限を一時ファイルに引き継ぐので、
+    -- 先に`0644`の空のファイルを作っておきます。
+    -- umaskが効くので`0644`より緩くはなりません。
+    exists <- doesFileExist path
+    unless exists . liftIO $ bracket (createFile path 0o644) closeFd (const $ pure ())
     -- 書き出しが途中で失敗しても壊れたファイルが残らないように、アトミックに置き換えます。
     writeBinaryFileDurableAtomic path $ TE.encodeUtf8 content
     -- ストアのファイルは読み取り専用なので、利用側で編集できる権限にします。
-    -- 新しく作ったファイルは、
-    -- Linuxでは誰でも書き込める`0666`、macOSでは`0600`のまま残るので、
-    -- 既存のコピーの権限に関わらず`0644`にします。
+    -- 既存のコピーの権限や、umaskで狭まった権限に関わらず`0644`にします。
     liftIO $ setFileMode path 0o644
     pure path
