@@ -168,6 +168,38 @@ nix build '.#generate-hlint'
 
 でビルドとテストが実行されます。
 
+### `cabal.project`に含めるtool
+
+以下のパッケージは`cabal.project`に1つずつ明示的に書いていて、
+himariと同じビルド計画でビルドします。
+`tool/generate-hlint`を含めないために、
+ワイルドカードは使っていません。
+新しいtoolを追加する時は`cabal.project`と、
+`flake.nix`の`projectFileset`の両方に追加してください。
+
+- `tool/update-config`:
+  利用側の設定ファイルをhimariのもので上書きする`update-himari-config`です。
+  flakeの`lib`の`mkConfigFilesUpdate`が利用側のnixpkgsでビルドします
+- `tool/check-config`:
+  利用側の設定ファイルがhimariのものと一致することを検査する`check-himari-config`です。
+  flakeの`lib`の`mkConfigFilesCheck`が利用側のnixpkgsでビルドします
+- `tool/format-cabal`:
+  treefmtから実行して、
+  Gitで管理している全てのcabalファイルをcabal-gildで整形します
+- `tool/check-cabal`:
+  treefmtから実行して、
+  渡されたcabalファイルのディレクトリごとに`cabal check`を実行します
+
+`tool/format-cabal`と`tool/check-cabal`は、
+テストスイートを除いてhimariに依存させていません。
+`nix fmt`がこれらをビルドするので、
+himariの編集中のコンパイルエラーで`nix fmt`が動かなくなるのを避けるためです。
+
+flakeの中でシェルスクリプトを書く代わりに、
+ロジックを持つ処理はこのようなHaskellのパッケージとして切り出しています。
+引数や`PATH`を足すだけのラッパーは、
+`flake.nix`の`mkWrapper`でmakeWrapperを使って作ります。
+
 ## src
 
 カスタムPreludeとしてのhimariライブラリのソースコードが配置されています。

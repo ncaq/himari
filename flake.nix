@@ -33,30 +33,80 @@
       ghc-version = "ghc${builtins.replaceStrings [ "." ] [ "" ] cabalHaskellGhcVersion}";
       cabal-version = "3.16.1.0";
       hls-version = "2.13.0.0";
-      # cabalビルドに必要なファイルのみを含める。
+      # himariのパッケージのビルドに必要なファイルです。
       # 関係ないファイル(.editorconfig, .githubなど)の変更で内部derivationのhashが動き、
       # キャッシュミスが発生するのを避ける。
+      himariFiles = [
+        # dir
+        ./example
+        ./src
+        ./test
+        # file
+        ./himari.cabal
+        # license-file
+        ./LICENSE
+        # extra-source-files
+        ./.hlint.yaml
+        # extra-doc-files
+        ./CHANGELOG.md
+        ./README.md
+      ];
+      # himariのパッケージだけのソースです。
+      # nixpkgsやstackageでhimariだけをビルドする時に使います。
+      # toolのパッケージを含めないので、
+      # toolを変更してもこれらのビルドのキャッシュは無効になりません。
       cabalFileset =
         lib:
         lib.fileset.toSource {
           root = ./.;
-          fileset = lib.fileset.unions [
-            # dir
-            ./example
-            ./src
-            ./test
-            # file
-            ./cabal.project
-            ./himari.cabal
-            # license-file
-            ./LICENSE
-            # extra-source-files
-            ./.hlint.yaml
-            # extra-doc-files
-            ./CHANGELOG.md
-            ./README.md
-          ];
+          fileset = lib.fileset.unions himariFiles;
         };
+      # `cabal.project`に書いたパッケージを全て含むソースです。
+      # haskell.nixのプロジェクトに使います。
+      projectFileset =
+        lib:
+        lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.unions (
+            himariFiles
+            ++ [
+              ./cabal.project
+              ./tool/check-cabal
+              ./tool/check-config
+              ./tool/format-cabal
+              ./tool/update-config
+            ]
+          );
+        };
+      # nixpkgsのHaskellパッケージセットにhimariを足すoverlayを作ります。
+      # 引数はnixpkgsの`lib`です。
+      mkHaskellOverlay = lib: hfinal: _hprev: {
+        himari = hfinal.callCabal2nix "himari" (cabalFileset lib) { };
+      };
+      # 実行ファイルに引数や`PATH`を足すラッパーを作ります。
+      # シェルスクリプトを書かずにmakeWrapperで包みます。
+      # `name`はラッパーの名前で、`exe`は包む`package`の実行ファイルの名前です。
+      # `args`は利用者が渡す引数の前に置く引数で、
+      # `path`は`PATH`の前に足すパッケージです。
+      mkWrapper =
+        pkgs:
+        {
+          name,
+          package,
+          exe ? name,
+          args ? [ ],
+          path ? [ ],
+        }:
+        pkgs.runCommand name
+          {
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            meta.mainProgram = name;
+          }
+          ''
+            makeWrapper ${pkgs.lib.getExe' package exe} "$out/bin/${name}" \
+              ${pkgs.lib.concatMapStringsSep " " (arg: "--add-flag ${pkgs.lib.escapeShellArg arg}") args} \
+              ${pkgs.lib.optionalString (path != [ ]) "--prefix PATH : ${pkgs.lib.makeBinPath path}"}
+          '';
       # 利用側のプロジェクトにコピーしてもらう設定ファイルです。
       # キーはコピー先のファイルの名前です。
       # ファイルごとに名前を指定してストアにコピーします。
@@ -73,70 +123,62 @@
           name = "himari-fourmolu.yaml";
         };
       };
+      # `configFiles`を1つのディレクトリに集めたものです。
+      # ディレクトリの中のファイルの名前が`configFiles`のキーになります。
+      # 設定ファイルのコマンドに`--source-dir`として渡します。
+      mkConfigFilesDir = pkgs: pkgs.linkFarm "himari-config-files" configFiles;
+      # 設定ファイルのコマンドを、利用側のnixpkgsのHaskellパッケージセットでビルドします。
+      # 利用側はhimariを使うHaskellのプロジェクトなので、
+      # GHCは既に持っているはずです。
+      # `name`はtoolの下のパッケージの名前で、`exe`はその実行ファイルの名前です。
+      # `src`はパッケージのディレクトリです。
+      mkConfigFilesTool =
+        pkgs:
+        {
+          name,
+          exe,
+          src,
+          testTools ? [ ],
+          path ? [ ],
+        }:
+        let
+          haskellPackages = pkgs.haskellPackages.extend (mkHaskellOverlay pkgs.lib);
+          package = pkgs.haskell.lib.compose.overrideCabal (drv: {
+            testToolDepends = (drv.testToolDepends or [ ]) ++ testTools;
+          }) (haskellPackages.callCabal2nix name src { });
+        in
+        mkWrapper pkgs {
+          name = exe;
+          inherit package path;
+          args = [
+            "--source-dir"
+            "${mkConfigFilesDir pkgs}"
+          ];
+        };
       # 利用側の手元のコピーを`configFiles`で上書きするコマンドを作ります。
+      # 実装は`tool/update-config`にあります。
       # 利用側のflakeの`apps`に入れて、`nix run .#update-himari-config`のように実行します。
       # 引数は利用側のnixpkgsです。
       # himariのflakeの`apps`には置きません。
       # `nix run`は`apps`でappを見つけた後も`packages`の同じ名前の属性を探すので、
       # haskell.nixの出力を含む`packages`の評価にIFDでのcabalの依存解決が必要になり、
-      # 設定ファイルを書き換えるだけのためにGHCの取得を待つことになるためです。
+      # 設定ファイルを書き換えるだけのためにhaskell.nixのプロジェクトの評価を待つことになるためです。
       # 利用側のflakeに置けば、評価するのは利用側のflakeとこの関数だけで済みます。
       #
       # 引数を省略すると全ての設定ファイルを更新して、
       # 引数にファイルの名前を並べるとそのファイルだけを更新します。
-      # Gitのリポジトリのルートに書き出すので、どのディレクトリから実行しても同じ場所を更新します。
-      # 書き出した後に整形はしません。
-      # 利用側のフォーマッターで整形すると`mkConfigFilesCheck`の検査で一致しなくなるためです。
-      # コミットもしません。差分を確かめてから人がコミットの単位を決めるためです。
       mkConfigFilesUpdate =
         pkgs:
-        let
-          inherit (pkgs) lib;
-        in
-        pkgs.writeShellApplication {
-          name = "update-himari-config";
-          runtimeInputs = with pkgs; [
-            coreutils
-            git
-          ];
-          text = ''
-            declare -A sources=(
-              ${lib.concatStrings (
-                lib.mapAttrsToList (name: source: "[${lib.escapeShellArg name}]=${source}\n") configFiles
-              )}
-            )
-            names=(${lib.escapeShellArgs (builtins.attrNames configFiles)})
-            usage() {
-              echo "Usage: update-himari-config [FILE...]"
-              echo "Overwrite the config files at the root of the Git repository with those of himari."
-              echo "Without FILE, all of the following files are updated: ''${names[*]}"
-            }
-            if [ "$#" -eq 0 ]; then
-              set -- "''${names[@]}"
-            fi
-            # 1つでも知らない名前があれば、どのファイルも書き換えずに終了します。
-            for name in "$@"; do
-              case "$name" in
-                -h | --help)
-                  usage
-                  exit 0
-                  ;;
-              esac
-              if [ -z "''${sources[$name]+set}" ]; then
-                echo "Unknown config file: $name" >&2
-                usage >&2
-                exit 1
-              fi
-            done
-            root="$(git rev-parse --show-toplevel)"
-            for name in "$@"; do
-              # ストアのファイルは読み取り専用なので、利用側で編集できる権限で書き出します。
-              install -m 644 "''${sources[$name]}" "$root/$name"
-              echo "Updated: $root/$name"
-            done
-          '';
+        mkConfigFilesTool pkgs {
+          name = "update-config";
+          exe = "update-himari-config";
+          src = ./tool/update-config;
+          # テストと実行の両方でGitのリポジトリのルートを調べるためにgitを使います。
+          testTools = [ pkgs.git ];
+          path = [ pkgs.git ];
         };
       # 利用側の手元のコピーが`configFiles`と一致することを検査するderivationを作ります。
+      # 検査の実装は`tool/check-config`にあります。
       # 利用側のflakeの`checks`に入れて使います。
       # 最初の引数は利用側のnixpkgsです。
       # 次の引数は`configFiles`のキーから手元のコピーへの属性集合で、検査するファイルだけを渡します。
@@ -160,31 +202,21 @@
               }
             else
               copy;
-          # 差分は手元のコピーから見たものにして、更新すると何が変わるかを示します。
-          compare = name: copy: ''
-            if ! diff -u \
-              --label ${lib.escapeShellArg name} \
-              --label ${lib.escapeShellArg "himari/${name}"} \
-              ${toStorePath name copy} ${configFiles.${name}}; then
-              failed+=(${lib.escapeShellArg name})
-            fi
-          '';
+          check-himari-config = mkConfigFilesTool pkgs {
+            name = "check-config";
+            exe = "check-himari-config";
+            src = ./tool/check-config;
+          };
         in
         if names == [ ] then
           throw "mkConfigFilesCheck: 検査する設定ファイルを1つ以上指定してください。"
         else if unknownNames != [ ] then
           throw "mkConfigFilesCheck: 未知の設定ファイルです: ${toString unknownNames}。指定できるのは次のファイルです: ${toString (builtins.attrNames configFiles)}"
         else
-          pkgs.runCommand "himari-config-files-check" { } ''
-            failed=()
-            ${lib.concatStrings (lib.mapAttrsToList compare copies)}
-            if [ "''${#failed[@]}" -ne 0 ]; then
-              echo "himariの設定ファイルと一致しません: ''${failed[*]}" >&2
-              echo "mkConfigFilesUpdateで作ったコマンドで更新してください。" >&2
-              echo "READMEの例の通りにappを追加している場合は、以下のコマンドで更新できます。" >&2
-              echo "nix run .#update-himari-config -- ''${failed[*]}" >&2
-              exit 1
-            fi
+          pkgs.runCommand "himari-config-files-check" { nativeBuildInputs = [ check-himari-config ]; } ''
+            check-himari-config ${
+              lib.escapeShellArgs (lib.mapAttrsToList (name: copy: "${name}=${toStorePath name copy}") copies)
+            }
             touch "$out"
           '';
       overlays = [
@@ -202,11 +234,18 @@
             # hlsからパッケージを取ってくる。
             inherit (tool-haskell-language-server.project.hsPkgs.fourmolu.components.exes) fourmolu;
             inherit (tool-haskell-language-server.project.hsPkgs.hlint.components.exes) hlint;
+            # エディタは`haskell-language-server-wrapper`という名前でHLSを起動します。
+            # HLS本来のwrapperはプロジェクトのGHCのバージョンを調べて、
+            # `PATH`にある対応するHLSを起動するので、
+            # `flake.variants`のシェルでもそのシェルのHLSが使われます。
+            inherit (tool-haskell-language-server.project.hsPkgs.haskell-language-server.components.exes)
+              haskell-language-server-wrapper
+              ;
           }
         )
         (final: prev: {
           project = final.haskell-nix.cabalProject' {
-            src = cabalFileset final.lib;
+            src = projectFileset final.lib;
             # `flake.variants`の各variantは、
             # `compiler-nix-name`を通常の優先度で指定して別のGHCバージョンに上書きします。
             # このオプションの型は`str`なので、
@@ -243,6 +282,13 @@
                   );
                 }
               )
+              # Gitのリポジトリを作って試すテストにgitを渡します。
+              {
+                packages = {
+                  format-cabal.components.tests.format-cabal-test.build-tools = [ final.buildPackages.git ];
+                  update-config.components.tests.update-config-test.build-tools = [ final.buildPackages.git ];
+                };
+              }
             ];
             # `ghc-version`だけではなく、
             # `variants`で定義したGHCバージョンも`nix flake check`で自動的にテストされます。
@@ -322,10 +368,7 @@
                 # その他。
                 yamllint
 
-                (writeScriptBin "haskell-language-server-wrapper" ''
-                  #!${stdenv.shell}
-                  exec haskell-language-server "$@"
-                '')
+                final.haskell-language-server-wrapper
               ];
             };
           };
@@ -371,20 +414,22 @@
                   # プロジェクトが実際に使うGHCの同梱パッケージ名一覧。
                   # スナップショットがGHCバージョンを跨いで変わっても自動追従するよう、
                   # 名前をハードコードせずGHCから取得する。
+                  # GHCのグローバルなパッケージDBのファイルの名前から、
+                  # `ghc-boot-th-9.12.4-inplace.conf`のようにバージョンなどを取り除いて求めます。
+                  # パッケージDBの場所はhaskell.nixのGHCの`libDir`から分かります。
                   ghcBundledPkgs =
                     let
                       ghc = baseProject.pkg-set.config.ghc.package;
+                      packageName =
+                        file:
+                        let
+                          m = builtins.match "(.+)-[0-9][0-9.]*(-[a-z0-9]+)?\\.conf" file;
+                        in
+                        if m == null then [ ] else [ (builtins.head m) ];
                     in
-                    builtins.filter (s: s != "") (
-                      final.lib.splitString "\n" (
-                        final.lib.fileContents (
-                          final.runCommand "ghc-bundled-package-names-${resolver}" { } ''
-                            ${ghc}/bin/ghc-pkg --global list --simple-output \
-                              | tr ' ' '\n' \
-                              | sed -E 's/-[0-9][0-9.]*$//' \
-                              | sort -u > "$out"
-                          ''
-                        )
+                    final.lib.unique (
+                      final.lib.concatMap packageName (
+                        builtins.attrNames (builtins.readDir "${ghc}/${ghc.libDir}/package.conf.d")
                       )
                     );
                 in
@@ -414,6 +459,7 @@
               hash = "sha256-ZVLuE0SbNY1LZ773GeVs3em/G2vCNRXiV41VYNOtcGA=";
             };
             vendorHash = "sha256-b0cTP7aIh26/E9BvG6aGnpktmFmL49Nb8t4AhWvZzP8=";
+            meta.mainProgram = "changelog-lint";
           };
           # このリポジトリの`checks`をビルドするための`nix-fast-build`のラッパーです。
           # CIでは`nix flake check`の代わりに実行します。
@@ -452,19 +498,18 @@
                 ]) (import ./flake.nix).nixConfig
               );
             in
-            final.writeShellApplication {
+            mkWrapper final {
               name = "nix-fast-build";
-              runtimeInputs = [ prev.nix-fast-build ];
+              package = prev.nix-fast-build;
               # 評価するのは今のシステムの`checks`だけにします。
               # haskell.nixはIFDを使うので、評価の途中でビルドが必要になります。
               # 他のシステムの`checks`まで評価すると、
               # このマシンではビルドできないIFDにぶつかって失敗するためです。
-              text = ''
-                exec nix-fast-build \
-                  --flake ".#checks.${final.stdenv.hostPlatform.system}" \
-                  ${final.lib.escapeShellArgs nixConfigOptions} \
-                  "$@"
-              '';
+              args = [
+                "--flake"
+                ".#checks.${final.stdenv.hostPlatform.system}"
+              ]
+              ++ nixConfigOptions;
             };
         })
       ];
@@ -477,9 +522,7 @@
         # `lib`はflake-partsがモジュールに渡すnixpkgsの`lib`です。
         # このflakeの`nixpkgs`のinputを使わないので、
         # 利用側はhimariのためにnixpkgs全体を取得せずに済みます。
-        haskellOverlay = hfinal: _hprev: {
-          himari = hfinal.callCabal2nix "himari" (cabalFileset lib) { };
-        };
+        haskellOverlay = mkHaskellOverlay lib;
         # `haskellOverlay`をnixpkgsの全てのHaskellパッケージセットに当てるoverlayです。
         # `haskellPackages`もこのパッケージセットの1つです。
         # `haskellPackages.extend`で当てると、
@@ -570,15 +613,14 @@
             # nixpkgsの`dhallPackages.Prelude`と一致させる必要があります。
             # ずれている場合は通信を試みずに原因の分かるメッセージで失敗します。
             # `generate-hlint`は生成したYAMLを`nix fmt`と同じtreefmtで整形するので一緒に渡します。
-            generate-hlint = pkgs.writeShellApplication {
+            generate-hlint = mkWrapper pkgs {
               name = "generate-hlint";
-              runtimeInputs = [
-                generate-hlint-unwrapped
-                config.treefmt.build.wrapper
+              package = generate-hlint-unwrapped;
+              args = [
+                "--dhall-cache"
+                "${pkgs.dhallPackages.Prelude}/.cache/dhall"
               ];
-              text = ''
-                exec generate-hlint --dhall-cache "${pkgs.dhallPackages.Prelude}/.cache/dhall" "$@"
-              '';
+              path = [ config.treefmt.build.wrapper ];
             };
             # `generate-hlint`が生成するファイルが、生成元と一致することを検査します。
             # Dhallソースの変更やバージョンの更新の後に再生成を忘れた場合に失敗します。
@@ -608,6 +650,8 @@
                 '';
             # `mkConfigFilesCheck`が同じ設定ファイルのコピーを受け入れ、
             # 内容の異なるコピーを拒否することを検査します。
+            # 検査の細かい振る舞いは`tool/check-config`のテストで確かめているので、
+            # ここではNixから設定ファイルとコピーが正しく渡ることを確かめます。
             config-files-check-test =
               let
                 accepted = mkConfigFilesCheck nixpkgsPackages {
@@ -622,13 +666,12 @@
               in
               nixpkgsPackages.runCommand "config-files-check-test" { } ''
                 : ${accepted}
-                log=${rejected}/testBuildFailure.log
-                grep -F -- '-indentation: 4' "$log"
-                grep -F -- '+indentation: 2' "$log"
-                grep -F -- 'update-himari-config -- fourmolu.yaml' "$log"
+                grep -F -- '< indentation: 4' ${rejected}/testBuildFailure.log
                 touch "$out"
               '';
-            # `mkConfigFilesUpdate`がGitリポジトリのルートに指定ファイルを書き出すことを検査します。
+            # `mkConfigFilesUpdate`がGitリポジトリのルートに設定ファイルを書き出すことを検査します。
+            # 更新の細かい振る舞いは`tool/update-config`のテストで確かめているので、
+            # ここではNixから設定ファイルとgitが正しく渡ることを確かめます。
             config-files-update-test =
               nixpkgsPackages.runCommand "config-files-update-test"
                 {
@@ -638,23 +681,11 @@
                   ];
                 }
                 ''
-                  export HOME="$TMPDIR"
-                  mkdir -p project/sub
+                  git init --quiet project
                   cd project
-                  git init --quiet
-                  printf 'stale\n' > .hlint.yaml
-                  (cd sub && update-himari-config fourmolu.yaml)
-                  cmp fourmolu.yaml ${configFiles."fourmolu.yaml"}
-                  grep -qx stale .hlint.yaml
-                  test ! -e sub/fourmolu.yaml
-                  (cd sub && update-himari-config)
+                  update-himari-config
                   cmp .hlint.yaml ${configFiles.".hlint.yaml"}
-                  test -w .hlint.yaml
-                  printf 'stale\n' > .hlint.yaml
-                  if update-himari-config .hlint.yaml unknown.yaml; then
-                    exit 1
-                  fi
-                  grep -qx stale .hlint.yaml
+                  cmp fourmolu.yaml ${configFiles."fourmolu.yaml"}
                   touch "$out"
                 '';
             # `haskell.nix`の生成したパッケージとその他のものをまとめます。
@@ -712,23 +743,17 @@
               };
               settings.formatter = {
                 # cabal-gildのモジュール自動発見機能に対応するため、
-                # Haskellソースファイルの変更も検知してcabal-gildを実行します。
-                # treefmt-nixの上流では、
-                # 変更されたファイルだけを修正したいと言われてマージされていませんが、
-                # ローカルで使う分には問題ありません。
-                # https://github.com/numtide/treefmt-nix/pull/384
+                # Haskellソースファイルの変更も検知して全てのcabalファイルを整形します。
+                # 実装は`tool/format-cabal`にあります。
                 cabal-gild = {
                   command = pkgs.lib.getExe (
-                    pkgs.writeShellApplication {
-                      name = "cabal-gild-wrapper";
-                      runtimeInputs = [
+                    mkWrapper pkgs {
+                      name = "format-cabal";
+                      package = pkgs.project.hsPkgs.format-cabal.components.exes.format-cabal;
+                      path = [
                         (pkgs.haskell-nix.tool ghc-version "cabal-gild" "1.6.0.4")
                         pkgs.git
-                        pkgs.parallel
                       ];
-                      text = ''
-                        git ls-files -z "*.cabal" | parallel --null "cabal-gild --io {}"
-                      '';
                     }
                   );
                   includes = [
@@ -742,28 +767,26 @@
                     "*.lhsig"
                   ];
                 };
+                # 渡されたcabalファイルのディレクトリごとに`cabal check`を実行します。
+                # 実装は`tool/check-cabal`にあります。
+                # `cabal check`はHackageに公開できるかの検査なので、
+                # 公開しないtoolのパッケージは対象から外して、himariだけを検査します。
                 cabal-check = {
                   command = pkgs.lib.getExe (
-                    pkgs.writeShellApplication {
-                      name = "cabal-check-wrapper";
-                      runtimeInputs = [ (pkgs.haskell-nix.tool ghc-version "cabal" cabal-version) ];
-                      text = ''
-                        cabal check
-                      '';
+                    mkWrapper pkgs {
+                      name = "check-cabal";
+                      package = pkgs.project.hsPkgs.check-cabal.components.exes.check-cabal;
+                      path = [ (pkgs.haskell-nix.tool ghc-version "cabal" cabal-version) ];
                     }
                   );
-                  includes = [ "*.cabal" ];
+                  includes = [ "himari.cabal" ];
                 };
                 changelog-lint = {
-                  command = pkgs.lib.getExe (
-                    pkgs.writeShellApplication {
-                      name = "changelog-lint-wrapper";
-                      runtimeInputs = [ pkgs.changelog-lint ];
-                      text = ''
-                        changelog-lint -config .changelog-lint.toml "$@"
-                      '';
-                    }
-                  );
+                  command = pkgs.lib.getExe pkgs.changelog-lint;
+                  options = [
+                    "-config"
+                    ".changelog-lint.toml"
+                  ];
                   includes = [ "CHANGELOG.md" ];
                 };
                 editorconfig-checker = {

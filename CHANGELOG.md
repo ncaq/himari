@@ -11,6 +11,15 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Changed
+
+- `mkConfigFilesUpdate` and `mkConfigFilesCheck` of the flake `lib`
+  are now implemented in Haskell instead of shell scripts.
+  They build the commands with the `haskellPackages` of the given nixpkgs,
+  which also builds himari there.
+  The difference shown by `mkConfigFilesCheck` now marks the lines of the copy with `<`
+  and those of himari with `>`
+
 ## [1.1.7.0] - 2026-12-12
 
 ### Added
