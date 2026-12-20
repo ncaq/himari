@@ -48,6 +48,14 @@ tests = describe "checkConfigFiles" $ do
         T.isInfixOf "> indentation: 2" difference `shouldBe` True
       other -> expectationFailure $ "Unexpected result: " <> show other
 
+  it "explains a difference only in the trailing newline" $ withDirectories \sourceDir copyDir -> do
+    copy <- writeCopy copyDir "fourmolu.yaml" "indentation: 2"
+    result <- try $ checkConfigFiles sourceDir [copy]
+    case result of
+      Left (ConfigFilesDiffer ((_, difference) :| [])) ->
+        T.null (T.strip difference) `shouldBe` False
+      other -> expectationFailure $ "Unexpected result: " <> show other
+
   it "suggests the command to update the copies" $ withDirectories \sourceDir copyDir -> do
     copy <- writeCopy copyDir "fourmolu.yaml" "indentation: 4\n"
     result <- try $ checkConfigFiles sourceDir [copy]
