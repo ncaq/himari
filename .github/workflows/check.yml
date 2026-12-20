@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
       - uses: ncaq/nix-composite-action@a1ae154968e9b2bbbefa6f0aabaa00b264ffcf04 # v4.3.1
       # `nix flake check`より速いので`nix-fast-build`で`checks`をビルドします。
-      # 速くなる理由と仕組みは`flake.nix`の`nix-fast-build-wrapper`のコメントにあります。
+      # 速くなる理由と仕組みは`nix/overlays/nix-fast-build.nix`のコメントにあります。
       # `--skip-cached`は、バイナリキャッシュにあるものを取得せずに飛ばします。
       # `--eval-workers 2`は、評価を並列に行うワーカーの数です。
       # 既定ではCPUのスレッドと同じ数だけ起動しますが、
