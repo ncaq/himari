@@ -210,24 +210,11 @@ flakeの中でシェルスクリプトを書く代わりに、
 
 # Nix
 
-## Nixのファイルの構成
+## 利用側に提供するflakeの`lib`
 
-`flake.nix`にはinputsと`nixConfig`と、
-flake-partsのモジュールの一覧だけを書いています。
-出力の定義は`nix`ディレクトリに分けています。
-`nix fmt`の設定は、
-treefmt-nixの流儀に合わせてルートの`treefmt.nix`に書いています。
-
-- `nix/modules`:
-  flake-partsのモジュールです。
-  `perSystem`で使う`pkgs`は`nix/modules/pkgs.nix`が`_module.args`で渡します
-- `nix/overlays`:
-  開発とCIで使うnixpkgsに当てるoverlayです。
-  haskell.nixのプロジェクトなどを定義します
-- `nix/lib`:
-  モジュールやoverlayから使う関数です。
-  利用側に提供するflakeの`lib`の実装もここにあり、
-  haskell.nixを評価せずに使えるように、このflakeのnixpkgsやhaskell.nixには依存させていません
+`nix/lib`にある利用側に提供するflakeの`lib`の実装は、
+このflakeのnixpkgsやhaskell.nixに依存させないでください。
+利用側がhaskell.nixを評価せずに使えるようにするためです。
 
 ## Gitへのステージング
 
