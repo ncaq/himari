@@ -175,7 +175,7 @@ himariと同じビルド計画でビルドします。
 `tool/generate-hlint`を含めないために、
 ワイルドカードは使っていません。
 新しいtoolを追加する時は`cabal.project`と、
-`flake.nix`の`projectFileset`の両方に追加してください。
+`nix/lib/source.nix`の`projectFileset`の両方に追加してください。
 
 - `tool/update-config`:
   利用側の設定ファイルをhimariのもので上書きする`update-himari-config`です。
@@ -198,7 +198,7 @@ himariの編集中のコンパイルエラーで`nix fmt`が動かなくなる�
 flakeの中でシェルスクリプトを書く代わりに、
 ロジックを持つ処理はこのようなHaskellのパッケージとして切り出しています。
 引数や`PATH`を足すだけのラッパーは、
-`flake.nix`の`mkWrapper`でmakeWrapperを使って作ります。
+`nix/lib/wrapper.nix`でmakeWrapperを使って作ります。
 
 ## src
 
@@ -209,6 +209,14 @@ flakeの中でシェルスクリプトを書く代わりに、
 動作を継続的にある程度確認するためのテストコードが配置されています。
 
 # Nix
+
+## 利用側に提供するflakeの`lib`
+
+`nix/lib`にある利用側に提供するflakeの`lib`の実装は、
+このflakeのnixpkgsやhaskell.nixに依存させないでください。
+利用側がhaskell.nixを評価せずに使えるようにするためです。
+
+## Gitへのステージング
 
 Nix Flakesはgitで管理されていないファイルを意図的に無視します。
 よって新規にソースコードなどを追加した時に`nix flake check`を通すためには、
