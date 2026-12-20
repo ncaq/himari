@@ -215,6 +215,8 @@ flakeの中でシェルスクリプトを書く代わりに、
 `flake.nix`にはinputsと`nixConfig`と、
 flake-partsのモジュールの一覧だけを書いています。
 出力の定義は`nix`ディレクトリに分けています。
+`nix fmt`の設定は、
+treefmt-nixの流儀に合わせてルートの`treefmt.nix`に書いています。
 
 - `nix/modules`:
   flake-partsのモジュールです。

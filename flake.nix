@@ -15,8 +15,9 @@
   # `nix/modules`はflake-partsのモジュールで、
   # `nix/overlays`は開発とCIで使うnixpkgsのoverlay、
   # `nix/lib`はそれらから使う関数です。
+  # `nix fmt`の設定はtreefmt-nixの流儀に合わせて`treefmt.nix`に書いています。
   outputs =
-    inputs@{ flake-parts, ... }:
+    inputs@{ flake-parts, treefmt-nix, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         ./nix/modules/config-files.nix
@@ -24,7 +25,7 @@
         ./nix/modules/haskell.nix
         ./nix/modules/lib.nix
         ./nix/modules/pkgs.nix
-        ./nix/modules/treefmt.nix
+        treefmt-nix.flakeModule
       ];
 
       systems = [
@@ -32,6 +33,8 @@
         "aarch64-linux"
         "x86_64-linux"
       ];
+
+      perSystem.treefmt.imports = [ ./treefmt.nix ];
     };
 
   nixConfig = {
