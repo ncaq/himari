@@ -27,6 +27,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Text.IO.Utf8 qualified as TO
 import Himari
+import System.Posix.Files (setFileMode)
 
 -- | コマンドラインから受け取る設定。
 data Options = Options
@@ -102,8 +103,9 @@ updateConfigFiles sourceDir root names = do
     let path = root </> name
     content <- liftIO $ B.readFile (sourceDir </> name)
     writeBinaryFileDurableAtomic path content
-    -- ストアのファイルは読み取り専用なので、
-    -- 既存のコピーが読み取り専用でも利用側で編集できる権限にします。
-    permissions <- getPermissions path
-    setPermissions path $ setOwnerWritable True permissions
+    -- ストアのファイルは読み取り専用なので、利用側で編集できる権限にします。
+    -- 新しく作ったファイルは、
+    -- Linuxでは誰でも書き込める`0666`、macOSでは`0600`のまま残るので、
+    -- 既存のコピーの権限に関わらず`0644`にします。
+    liftIO $ setFileMode path 0o644
     pure path

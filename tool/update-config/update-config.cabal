@@ -70,6 +70,9 @@ library
   exposed-modules:
     UpdateConfig
 
+  build-depends:
+    unix >=2.8
+
 executable update-himari-config
   import: basic
   hs-source-dirs: app
