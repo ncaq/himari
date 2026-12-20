@@ -99,6 +99,19 @@ tests = do
       status <- liftIO $ getFileStatus path
       (fileMode status .&. accessModes) `shouldBe` 0o644
 
+    it "replaces a dangling symbolic link without creating its target" $
+      withRepository \sourceDir root -> do
+        let path = root </> "fourmolu.yaml"
+            target = takeDirectory root </> "outside.yaml"
+        createFileLink target path
+        void $ updateConfigFiles sourceDir root ["fourmolu.yaml"]
+        targetExists <- doesFileExist target
+        targetExists `shouldBe` False
+        isLink <- pathIsSymbolicLink path
+        isLink `shouldBe` False
+        written <- liftIO $ TO.readFile path
+        written `shouldBe` sourceContent "fourmolu.yaml"
+
     it "writes nothing when any name is unknown" $ withRepository \sourceDir root -> do
       let path = root </> ".hlint.yaml"
       liftIO $ TO.writeFile path stale
