@@ -53,7 +53,7 @@ tests = describe "checkConfigFiles" $ do
     result <- try $ checkConfigFiles sourceDir [copy]
     case result of
       Left (ConfigFilesDiffer ((_, difference) :| [])) ->
-        T.null (T.strip difference) `shouldBe` False
+        T.isInfixOf "末尾の改行" difference `shouldBe` True
       other -> expectationFailure $ "Unexpected result: " <> show other
 
   it "suggests the command to update the copies" $ withDirectories \sourceDir copyDir -> do
