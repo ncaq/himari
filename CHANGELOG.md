@@ -11,6 +11,8 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+## [1.1.7.1] - 2026-12-22
+
 ### Added
 
 - GHC 9.14.2 support
