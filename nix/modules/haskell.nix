@@ -11,7 +11,7 @@
         # CIから`nix run '.#nix-fast-build'`で実行できるようにします。
         nix-fast-build = pkgs.nix-fast-build-wrapper;
         # stackageのスナップショットでビルドしたhimariライブラリ。
-        himari-stackage-nightly = pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.library;
+        himari-stackage-lts = pkgs.himari-stackage-projects.lts.hsPkgs.himari.components.library;
         # nixpkgsの`haskellPackages`越しにhimariをビルド・テストする派生。
         # haskell.nixはCabalソルバーで依存解決するため柔軟だが、
         # 素のnixpkgsは1パッケージ1バージョン固定なので、
@@ -23,7 +23,7 @@
       };
 
       checks =
-        # stackageのライブラリは`himari-stackage-nightly-test`がビルドの依存に含むので外します。
+        # stackageのライブラリは`himari-stackage-lts-test`がビルドの依存に含むので外します。
         # stackageのプロジェクトはIFDを順番に辿るので評価に時間がかかります。
         # ライブラリとテストを別々のチェックにすると、
         # `nix-fast-build`の評価のワーカーが同じ評価を同時に行って両方とも塞がってしまいます。
@@ -35,9 +35,9 @@
           // flake.checks
           // {
             # stackage上でのパッケージのテスト実行。
-            himari-stackage-nightly-test = pkgs.haskell-nix.haskellLib.check pkgs.himari-stackage-projects.nightly.hsPkgs.himari.components.tests.himari-test;
+            himari-stackage-lts-test = pkgs.haskell-nix.haskellLib.check pkgs.himari-stackage-projects.lts.hsPkgs.himari.components.tests.himari-test;
           }
-        ) [ "himari-stackage-nightly" ];
+        ) [ "himari-stackage-lts" ];
 
       inherit (flake) apps devShells;
     };

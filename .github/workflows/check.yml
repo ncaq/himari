@@ -35,9 +35,9 @@ jobs:
         # `main`で検証されるので検証から漏れることはありません。
         include:
           - target: main
-            select: 'checks: removeAttrs checks [ "himari-stackage-nightly-test" ]'
+            select: 'checks: removeAttrs checks [ "himari-stackage-lts-test" ]'
           - target: stackage
-            select: "checks: { inherit (checks) himari-stackage-nightly-test; }"
+            select: "checks: { inherit (checks) himari-stackage-lts-test; }"
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read # Read repository contents

@@ -121,11 +121,11 @@
     "hackage": {
       "flake": false,
       "locked": {
-        "lastModified": 1796135229,
-        "narHash": "sha256-q5MWOVz0+G3Q4Nny+tmOZ0njw2DChUp2WUEUMEwXiGc=",
+        "lastModified": 1797918201,
+        "narHash": "sha256-FFOGD3l3N1k6A0hBvVte1oEDe+4crpHfTOM4WZDdDJ0=",
         "owner": "ican-group",
         "repo": "hackage.nix",
-        "rev": "fd93b583e1703e998ad82a0479b6db3ae6691723",
+        "rev": "d50f73ee2143a88ef5b1c4bcc5133b0c0a454a49",
         "type": "github"
       },
       "original": {
@@ -137,11 +137,11 @@
     "hackage-for-stackage": {
       "flake": false,
       "locked": {
-        "lastModified": 1796135162,
-        "narHash": "sha256-YKjFckbRe8kze+bv2iHi84jPr2cBmOQIShGnMswIrQw=",
+        "lastModified": 1797918158,
+        "narHash": "sha256-2GGc2NUsVWgVIhMRboNxuM+ciQsMsP5f8pJvPVP+348=",
         "owner": "ican-group",
         "repo": "hackage.nix",
-        "rev": "12d5fb97de46aa6c2e3a8ff7df6213073af2174d",
+        "rev": "4a9eaf7e49c849794ecfc63f361837e7f1b0b21e",
         "type": "github"
       },
       "original": {
@@ -229,11 +229,11 @@
         "stackage": "stackage"
       },
       "locked": {
-        "lastModified": 1796186796,
-        "narHash": "sha256-sqGIJ6E6tTRIHYZUcmmwsUhWbCk178G2Nh9faG2OGZM=",
+        "lastModified": 1797922688,
+        "narHash": "sha256-xFQjov6SuN0q3QBFHLVc0hnx4JHRxDnrmBMwppHaFEs=",
         "owner": "ican-group",
         "repo": "haskell.nix",
-        "rev": "7bbc4a09e243f703e9c96b23b9dd324b58b78a79",
+        "rev": "92f0e1e3923aaf3c0cefa6018420da364ddf2dc1",
         "type": "github"
       },
       "original": {
@@ -725,11 +725,11 @@
     "stackage": {
       "flake": false,
       "locked": {
-        "lastModified": 1796132220,
-        "narHash": "sha256-ayH1O/CtkkvlKHxomsPceWJ94aUVO+r1f9Lh0/9EPg0=",
+        "lastModified": 1797916023,
+        "narHash": "sha256-noUEEKrjp2TiT5TsSCImALvLkC8cNMjB491PYjMD3Ug=",
         "owner": "ican-group",
         "repo": "stackage.nix",
-        "rev": "037fa1612d2e2ffa560eaeecd29988105fbafdbd",
+        "rev": "39145237b6ceeb3908be209d3a4dd3cca37018f9",
         "type": "github"
       },
       "original": {
@@ -745,11 +745,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795894162,
-        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
+        "lastModified": 1796678579,
+        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
+        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
         "type": "github"
       },
       "original": {
