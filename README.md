@@ -209,7 +209,7 @@ hlintで警告を出すことで対処しています。
 既存の`.hlint.yaml`がある場合はマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.7.0/.hlint.yaml' -o '.hlint.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.7.1/.hlint.yaml' -o '.hlint.yaml'
 ```
 
 ### fourmolu
@@ -224,7 +224,7 @@ fourmoluは演算子の優先順位(fixity)を正しく解決するために、
 既存の`fourmolu.yaml`がある場合は`reexports`セクションをマージしてください。
 
 ```console
-curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.7.0/fourmolu.yaml' -o 'fourmolu.yaml'
+curl -L 'https://raw.githubusercontent.com/ncaq/himari/v1.1.7.1/fourmolu.yaml' -o 'fourmolu.yaml'
 ```
 
 > [!NOTE]
@@ -306,7 +306,7 @@ himariのflakeの`lib`が提供する関数で、
 flakeのinputにhimariを追加します。
 
 ```nix
-inputs.himari.url = "github:ncaq/himari/v1.1.7.0";
+inputs.himari.url = "github:ncaq/himari/v1.1.7.1";
 ```
 
 [flake-parts](https://flake.parts/)の`perSystem`では、
