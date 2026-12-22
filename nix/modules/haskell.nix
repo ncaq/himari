@@ -1,7 +1,12 @@
 # haskell.nixのプロジェクトとstackage、nixpkgsでhimariをビルドする出力です。
 {
   perSystem =
-    { pkgs, config, ... }:
+    {
+      pkgs,
+      config,
+      lib,
+      ...
+    }:
     let
       flake = pkgs.project.flake { };
     in
@@ -39,6 +44,17 @@
           }
         ) [ "himari-stackage-lts" ];
 
-      inherit (flake) apps devShells;
+      # haskell.nixはライブラリのコンポーネントにも、
+      # `himari:lib:himari`のような名前の`apps`を作ります。
+      # ライブラリには実行するものが無いので外します。
+      # 残しておくと、
+      # stable-haskellのGHCで既定になるv2のビルダーではライブラリに`exePath`が無いので、
+      # `nix flake check`の評価が失敗します。
+      # v1のビルダーでは評価は通りますが、存在しないファイルを指す`apps`になります。
+      # haskell.nixの側で直ったら、このフィルタは外せます。
+      # https://github.com/ican-group/haskell.nix/issues/2738
+      apps = lib.filterAttrs (name: _: !lib.hasInfix ":lib:" name) flake.apps;
+
+      inherit (flake) devShells;
     };
 }

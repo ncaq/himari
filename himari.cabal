@@ -35,6 +35,7 @@ tested-with:
   ghc ==9.12.3
   ghc ==9.12.4
   ghc ==9.14.1
+  ghc ==9.14.2
 
 source-repository head
   type: git
