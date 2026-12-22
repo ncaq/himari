@@ -11,6 +11,10 @@ See the compatibility policy in the
 
 ## [Unreleased]
 
+### Added
+
+- GHC 9.14.2 support
+
 ### Changed
 
 - `mkConfigFilesUpdate` and `mkConfigFilesCheck` of the flake `lib`
