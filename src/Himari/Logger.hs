@@ -8,6 +8,7 @@ module Himari.Logger
   , defaultMonadLoggerLog
   , defaultLogAction
   , discardLogAction
+  , logActionWithMinLevel
   , CapturedLog (..)
   , withCapturingLogAction
   ) where
@@ -42,14 +43,43 @@ defaultMonadLoggerLog loc src level msg = do
   liftIO . logAction' loc src level $ toLogStr msg
 
 -- | デフォルトのログ出力。
--- 標準エラー出力にログを出力します。
+-- Info以上のログを標準エラー出力に出力して、Debugのログは捨てます。
+--
+-- Debugのログも出力したい場合は、
+-- 絞り込みをしない`defaultOutput stderr`を代わりに使ってください。
+-- `defaultLogAction`は既に絞り込んでいるので、
+-- `logActionWithMinLevel LevelDebug defaultLogAction`としてもDebugのログは出力されません。
 defaultLogAction :: LogAction
-defaultLogAction = defaultOutput stderr
+defaultLogAction = logActionWithMinLevel LevelInfo $ defaultOutput stderr
 
 -- | ログを一切出力せず破棄するログ出力。
 -- テストなどで実際のターミナルにログを出力したくない場合に使えます。
 discardLogAction :: LogAction
 discardLogAction _loc _src _level _msg = pure ()
+
+-- | 指定したレベル以上のログだけを、渡した`LogAction`に出力する`LogAction`を作ります。
+-- 指定したレベル未満のログは捨てます。
+--
+-- `LogLevel`は`LevelDebug`、`LevelInfo`、`LevelWarn`、`LevelError`、`LevelOther`の順に大きくなります。
+-- `LevelOther`のログは`LevelError`よりも大きいので、
+-- `LevelOther`以外のレベルを指定した場合は常に出力します。
+--
+-- 環境変数などでDebugのログを出すかを切り替えたい場合は、
+-- 以下のように実行ファイルの入口で`runSimpleEnvWith`に渡してください。
+--
+-- > main :: IO ()
+-- > main = do
+-- >   debug <- isJust <$> lookupEnv "FOO_DEBUG"
+-- >   let minLevel = if debug then LevelDebug else LevelInfo
+-- >   runSimpleEnvWith (logActionWithMinLevel minLevel $ defaultOutput stderr) app
+logActionWithMinLevel
+  :: LogLevel
+  -- ^ 出力するログの最小のレベル。
+  -> LogAction
+  -- ^ 絞り込んだ後のログを渡す出力先。
+  -> LogAction
+logActionWithMinLevel minLevel logAction' loc src level msg =
+  when (level >= minLevel) $ logAction' loc src level msg
 
 -- | `withCapturingLogAction`が集めたログの1件。
 -- テストでメッセージの内容を比べやすいように、
