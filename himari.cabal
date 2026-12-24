@@ -138,6 +138,8 @@ library
     Himari.Prelude.Monoid
     Himari.Prelude.Process
     Himari.Prelude.Safe
+    Himari.Prelude.StandardPrelude
+    Himari.Prelude.TextIO
     Himari.Prelude.Type
     Himari.Prelude.TypeLevel
     Himari.Prelude.UUID
@@ -201,6 +203,7 @@ test-suite himari-test
     HlintSamples.ReexportHimariPrelude
     HlintSamples.ReexportImportForms
     HlintSamples.ReexportSafePrelude
+    HlintSamples.StringIO
     HlintSamples.TextIOEncoding
     HlintSamples.TextShow
     HlintSamples.UnliftioPreference
@@ -208,9 +211,11 @@ test-suite himari-test
     Spec.Himari.CharSpec
     Spec.Himari.Env.SimpleSpec
     Spec.Himari.Prelude.FunctorSpec
+    Spec.Himari.Prelude.TextIOSpec
     Spec.HlintBaseSpec
     Spec.HlintExtensionSpec
     Spec.HlintReexportSpec
+    Spec.HlintStringIOSpec
     Spec.HlintTextIOSpec
     Spec.HlintTextSpec
     Spec.HlintUnliftioSpec

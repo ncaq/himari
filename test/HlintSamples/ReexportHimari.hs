@@ -71,18 +71,9 @@ useBiminimumBy = biminimumBy (comparing negate)
 useFromJust :: Maybe Int -> Int
 useFromJust = fromJust
 
--- System.IO String IO functions (should warn)
+-- System.IO String IO functions that have no Text counterpart in Himari (should warn)
 useGetChar :: IO Char
 useGetChar = getChar
-
-useGetLine :: IO String
-useGetLine = getLine
-
-useGetContents :: IO String
-useGetContents = getContents
-
-useInteract :: IO ()
-useInteract = interact id
 
 useReadIO :: IO Int
 useReadIO = readIO "1"
@@ -93,23 +84,8 @@ useReadLn = readLn
 usePutChar :: IO ()
 usePutChar = putChar 'a'
 
-usePutStr :: IO ()
-usePutStr = putStr "a"
-
-usePutStrLn :: IO ()
-usePutStrLn = putStrLn "a"
-
 usePrint :: IO ()
 usePrint = print (1 :: Int)
-
-useReadFile :: IO String
-useReadFile = readFile "foo.txt"
-
-useWriteFile :: IO ()
-useWriteFile = writeFile "foo.txt" "a"
-
-useAppendFile :: IO ()
-useAppendFile = appendFile "foo.txt" "a"
 
 -- System.Exit String IO function (should warn)
 useDie :: IO ()
@@ -177,3 +153,46 @@ useMyThreadId = myThreadId
 
 useDoesFileExist :: IO Bool
 useDoesFileExist = doesFileExist "foo.txt"
+
+-- Himari exports the Text versions of these names in place of the String IO functions of Prelude.
+-- The file functions are those of Data.Text.IO.Utf8, and the others are those of Data.Text.IO.
+-- The rules for the String IO functions of the same names must not apply to them (should NOT warn).
+useReadFile :: IO Text
+useReadFile = readFile "foo.txt"
+
+useWriteFile :: IO ()
+useWriteFile = writeFile "foo.txt" "a"
+
+useAppendFile :: IO ()
+useAppendFile = appendFile "foo.txt" "a"
+
+useGetLine :: IO Text
+useGetLine = getLine
+
+useGetContents :: IO Text
+useGetContents = getContents
+
+useInteract :: IO ()
+useInteract = interact id
+
+usePutStr :: IO ()
+usePutStr = putStr "a"
+
+usePutStrLn :: IO ()
+usePutStrLn = putStrLn "a"
+
+-- Himari also exports the handle functions of Data.Text.IO (should NOT warn).
+useHGetContents :: Handle -> IO Text
+useHGetContents = hGetContents
+
+useHGetChunk :: Handle -> IO Text
+useHGetChunk = hGetChunk
+
+useHGetLine :: Handle -> IO Text
+useHGetLine = hGetLine
+
+useHPutStr :: Handle -> Text -> IO ()
+useHPutStr = hPutStr
+
+useHPutStrLn :: Handle -> Text -> IO ()
+useHPutStrLn = hPutStrLn

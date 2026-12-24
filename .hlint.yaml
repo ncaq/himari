@@ -1383,50 +1383,14 @@
     - message: String IO. Use Text or ByteString.
       name: System.IO.getLine
       within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.getLine
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.Prelude.getLine
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.SafePrelude.getLine
-      within: []
     - message: Lazy String IO. Use strict Text or ByteString.
       name: System.IO.getContents
-      within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
-      name: Himari.getContents
-      within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
-      name: Himari.Prelude.getContents
-      within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
-      name: Himari.SafePrelude.getContents
       within: []
     - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
       name: System.IO.readFile
       within: []
-    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
-      name: Himari.readFile
-      within: []
-    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
-      name: Himari.Prelude.readFile
-      within: []
-    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
-      name: Himari.SafePrelude.readFile
-      within: []
     - message: Lazy String IO. Use strict Text or ByteString.
       name: System.IO.interact
-      within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
-      name: Himari.interact
-      within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
-      name: Himari.Prelude.interact
-      within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
-      name: Himari.SafePrelude.interact
       within: []
     - message: String IO + partial (uses read).
       name: System.IO.readIO
@@ -1468,25 +1432,7 @@
       name: System.IO.putStr
       within: []
     - message: String IO. Use Text or ByteString.
-      name: Himari.putStr
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.Prelude.putStr
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.SafePrelude.putStr
-      within: []
-    - message: String IO. Use Text or ByteString.
       name: System.IO.putStrLn
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.putStrLn
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.Prelude.putStrLn
-      within: []
-    - message: String IO. Use Text or ByteString.
-      name: Himari.SafePrelude.putStrLn
       within: []
     - message: String IO. Use Text or ByteString.
       name: System.IO.print
@@ -1503,26 +1449,8 @@
     - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
       name: System.IO.writeFile
       within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
-      name: Himari.writeFile
-      within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
-      name: Himari.Prelude.writeFile
-      within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
-      name: Himari.SafePrelude.writeFile
-      within: []
     - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
       name: System.IO.appendFile
-      within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
-      name: Himari.appendFile
-      within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
-      name: Himari.Prelude.appendFile
-      within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
-      name: Himari.SafePrelude.appendFile
       within: []
     - message: Writes String to stderr. Log with Text and use exitFailure.
       name: System.Exit.die

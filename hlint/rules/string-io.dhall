@@ -12,43 +12,40 @@ let -- 標準入出力のエンコーディングがロケールに従うこと�
     stringIOMessage =
       "String IO. Use Text or ByteString."
 
+let -- himariは`readFile`や`putStrLn`などを`Prelude`から隠して、
+    -- 同じ名前の`Text`の関数を代わりに再エクスポートしています。
+    -- ファイルを読み書きする関数は`Data.Text.IO.Utf8`の、
+    -- 標準入出力の関数は`Data.Text.IO`のものです。
+    -- それらの関数に`Himari`などのモジュール名で修飾したルールを生成すると、
+    -- 推奨している`Text`の関数にも警告が出てしまうので、
+    -- 定義元の`System.IO`で修飾したルールだけを生成します。
+    restrictReplacedByText
+    : Text -> Text -> List Types.Function
+    = \(func : Text) ->
+      \(message : Text) ->
+        [ Builder.restrictInModule "System.IO" func message ]
+
 let getChar =
       Builder.restrictReexportedBySafePrelude
         "System.IO"
         "getChar"
         stringIOMessage
 
-let getLine =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "getLine"
-        stringIOMessage
+let getLine = restrictReplacedByText "getLine" stringIOMessage
 
 let getContentsMessage = "Lazy String IO. Use strict Text or ByteString."
 
-let getContents =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "getContents"
-        getContentsMessage
+let getContents = restrictReplacedByText "getContents" getContentsMessage
 
 let readFileMessage =
           "Lazy IO + locale-dependent encoding. "
       ++  "Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile."
 
-let readFile =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "readFile"
-        readFileMessage
+let readFile = restrictReplacedByText "readFile" readFileMessage
 
 let interactMessage = "Lazy String IO. Use strict Text or ByteString."
 
-let interact =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "interact"
-        interactMessage
+let interact = restrictReplacedByText "interact" interactMessage
 
 let readIOMessage = "String IO + partial (uses read)."
 
@@ -66,17 +63,9 @@ let putChar =
         "putChar"
         stringIOMessage
 
-let putStr =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "putStr"
-        stringIOMessage
+let putStr = restrictReplacedByText "putStr" stringIOMessage
 
-let putStrLn =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "putStrLn"
-        stringIOMessage
+let putStrLn = restrictReplacedByText "putStrLn" stringIOMessage
 
 let print =
       Builder.restrictReexportedBySafePrelude
@@ -88,21 +77,13 @@ let writeFileMessage =
           "Locale-dependent encoding. "
       ++  "Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile."
 
-let writeFile =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "writeFile"
-        writeFileMessage
+let writeFile = restrictReplacedByText "writeFile" writeFileMessage
 
 let appendFileMessage =
           "Locale-dependent encoding. "
       ++  "Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile."
 
-let appendFile =
-      Builder.restrictReexportedBySafePrelude
-        "System.IO"
-        "appendFile"
-        appendFileMessage
+let appendFile = restrictReplacedByText "appendFile" appendFileMessage
 
 let dieMessage = "Writes String to stderr. Log with Text and use exitFailure."
 
