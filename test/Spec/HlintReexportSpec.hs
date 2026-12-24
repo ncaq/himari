@@ -59,6 +59,11 @@ tests = do
           it (convert declName <> " should NOT warn") $
             shouldNotWarnFunctionIn declName
 
+      describe "Text IO functions exported by Himari should NOT warn" $ do
+        forM_ textIODeclarations $ \declName ->
+          it (convert declName <> " should NOT warn") $
+            shouldNotWarnFunctionIn declName
+
     describe "import Himari.Prelude" . withSample "ReexportHimariPrelude.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
@@ -72,8 +77,8 @@ tests = do
       it "fromJust should warn" $
         shouldWarnFunction "useFromJust" "fromJust" "fromMaybe"
 
-      it "readFile should warn" $
-        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
+      it "print should warn" $
+        shouldWarnFunction "usePrint" "print" "String IO"
 
       it "singular should warn" $
         shouldWarnFunction "useSingular" "singular" "(^?)"
@@ -90,6 +95,9 @@ tests = do
       it "catch of UnliftIO should NOT warn" $
         shouldNotWarnFunctionIn "useCatch"
 
+      it "Text readFile should NOT warn" $
+        shouldNotWarnFunctionIn "useReadFile"
+
     describe "import Himari.SafePrelude" . withSample "ReexportSafePrelude.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
@@ -103,8 +111,8 @@ tests = do
       it "fromJust should warn" $
         shouldWarnFunction "useFromJust" "fromJust" "fromMaybe"
 
-      it "readFile should warn" $
-        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
+      it "print should warn" $
+        shouldWarnFunction "usePrint" "print" "String IO"
 
       it "singular should warn" $
         shouldWarnFunction "useSingular" "singular" "(^?)"
@@ -115,12 +123,15 @@ tests = do
       it "headMay should NOT warn" $
         shouldNotWarnFunctionIn "useHeadMay"
 
+      it "Text readFile should NOT warn" $
+        shouldNotWarnFunctionIn "useReadFile"
+
     describe "import forms of Himari" . withSample "ReexportImportForms.hs" $ do
       it "head qualified with the alias of Himari should warn" $
         shouldWarnFunction "useQualifiedHead" "H.head" "headMay"
 
-      it "readFile qualified with the alias of Himari should warn" $
-        shouldWarnFunction "useQualifiedReadFile" "H.readFile" "Lazy IO"
+      it "print qualified with the alias of Himari should warn" $
+        shouldWarnFunction "useQualifiedPrint" "H.print" "String IO"
 
       it "tail should warn even though other names are hidden" $
         shouldWarnFunction "useTail" "tail" "tailMay"
@@ -137,15 +148,21 @@ tests = do
       it "use of a user function named last should NOT warn" $
         shouldNotWarnFunctionIn "useOwnLast"
 
+      it "Text readFile qualified with the alias of Himari should NOT warn" $
+        shouldNotWarnFunctionIn "useQualifiedReadFile"
+
     describe "explicit import list of Himari" . withSample "ReexportExplicitImport.hs" $ do
       it "head should warn" $
         shouldWarnFunction "useHead" "head" "headMay"
 
-      it "readFile should warn" $
-        shouldWarnFunction "useReadFile" "readFile" "Lazy IO"
+      it "print should warn" $
+        shouldWarnFunction "usePrint" "print" "String IO"
 
       it "headMay should NOT warn" $
         shouldNotWarnFunctionIn "useHeadMay"
+
+      it "Text readFile should NOT warn" $
+        shouldNotWarnFunctionIn "useReadFile"
 
 -- | Label of the names shared by 'withRestrictedFunctionNames'.
 restrictedFunctionNames :: Label "restrictedFunctionNames" [Text]
@@ -212,18 +229,10 @@ reexportedRestrictedFunctions =
   , ("useBiminimumBy", "biminimumBy", "bifoldr with explicit initial value")
   , ("useFromJust", "fromJust", "fromMaybe")
   , ("useGetChar", "getChar", "String IO. Use Text or ByteString.")
-  , ("useGetLine", "getLine", "String IO. Use Text or ByteString.")
-  , ("useGetContents", "getContents", "Lazy String IO. Use strict Text or ByteString.")
-  , ("useInteract", "interact", "Lazy String IO. Use strict Text or ByteString.")
   , ("useReadIO", "readIO", "partial (uses read)")
   , ("useReadLn", "readLn", "partial (uses read)")
   , ("usePutChar", "putChar", "String IO. Use Text or ByteString.")
-  , ("usePutStr", "putStr", "String IO. Use Text or ByteString.")
-  , ("usePutStrLn", "putStrLn", "String IO. Use Text or ByteString.")
   , ("usePrint", "print", "String IO. Use Text or ByteString.")
-  , ("useReadFile", "readFile", "Data.Text.IO.Utf8.readFile")
-  , ("useWriteFile", "writeFile", "Data.Text.IO.Utf8.writeFile")
-  , ("useAppendFile", "appendFile", "Data.Text.IO.Utf8.appendFile")
   , ("useDie", "die", "use exitFailure")
   , ("useSingular", "singular", "(^?)")
   , ("useUnsafeSingular", "unsafeSingular", "0 or >1 elements")
@@ -266,4 +275,24 @@ unliftioDeclarations =
   , "useTimeout"
   , "useMyThreadId"
   , "useDoesFileExist"
+  ]
+
+-- | Declarations of the sample that use a Text IO function exported by "Himari".
+-- "Himari" exports some of them in place of the String IO functions of "Prelude" of the same names,
+-- whose rules in @.hlint.yaml@ are qualified only with @System.IO@.
+textIODeclarations :: [Text]
+textIODeclarations =
+  [ "useReadFile"
+  , "useWriteFile"
+  , "useAppendFile"
+  , "useGetLine"
+  , "useGetContents"
+  , "useInteract"
+  , "usePutStr"
+  , "usePutStrLn"
+  , "useHGetContents"
+  , "useHGetChunk"
+  , "useHGetLine"
+  , "useHPutStr"
+  , "useHPutStrLn"
   ]

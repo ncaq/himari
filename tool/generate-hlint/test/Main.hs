@@ -4,7 +4,6 @@ import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as BL
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import Data.Text.IO.Utf8 qualified as TO
 import Data.Yaml qualified as Yaml
 import Dhall.Binary qualified
 import Dhall.Core qualified
@@ -33,10 +32,10 @@ withProject source action =
   withSystemTempDirectory "generate-hlint-test" \root -> do
     createDirectoryIfMissing True (root </> takeDirectory dhallSourcePath)
     liftIO do
-      TO.writeFile (root </> dhallSourcePath) source
-      TO.writeFile (root </> cabalFilePath) sampleCabal
-      TO.writeFile (root </> fourmoluYamlPath) sampleFourmolu
-      TO.writeFile (root </> readmePath) sampleReadme
+      writeFile (root </> dhallSourcePath) source
+      writeFile (root </> cabalFilePath) sampleCabal
+      writeFile (root </> fourmoluYamlPath) sampleFourmolu
+      writeFile (root </> readmePath) sampleReadme
     action root
 
 -- | テストのcabalファイルに書くバージョン。
@@ -222,7 +221,7 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
         `shouldThrow` (== SourceFileNotFound (root </> cabalFilePath))
 
     it "reports a cabal file that cannot be parsed" $ withProject sampleSource \root -> do
-      liftIO . TO.writeFile (root </> cabalFilePath) $
+      liftIO . writeFile (root </> cabalFilePath) $
         T.unlines ["cabal-version: 3.12", "name: himari", "version: not-a-version"]
       generate unformatted Nothing root
         `shouldThrow` (== CabalFileUnreadable (root </> cabalFilePath))
@@ -334,7 +333,7 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
 
     for_ [("begin", extensionsBeginMarker), ("end", extensionsEndMarker)] \(position, marker) ->
       it ("reports a missing " <> position <> " marker") $ withProject sampleSource \root -> do
-        liftIO . TO.writeFile (root </> readmePath) $ T.replace marker "" sampleReadme
+        liftIO . writeFile (root </> readmePath) $ T.replace marker "" sampleReadme
         generate unformatted Nothing root
           `shouldThrow` (== ReadmeMarkerNotFound (root </> readmePath) marker)
 
@@ -414,7 +413,7 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
 
     it "rejects a fourmolu.yaml with an old version line" $ withProject sampleSource \root -> do
       writeGenerated root =<< generate unformatted Nothing root
-      liftIO . TO.writeFile (root </> fourmoluYamlPath) $
+      liftIO . writeFile (root </> fourmoluYamlPath) $
         "# himari 0.0.0.1 fourmolu configuration\n" <> sampleFourmolu
       check unformatted Nothing root
         `shouldThrow` (\e -> outOfDatePaths e == [root </> fourmoluYamlPath])
@@ -443,7 +442,7 @@ main = runSandwichWithCommandLineArgs defaultOptions $ do
         `shouldThrow` isOutOfDate
       written <- liftIO $ B.readFile (root </> hlintYamlPath)
       written `shouldBe` stale
-      fourmolu <- liftIO $ TO.readFile (root </> fourmoluYamlPath)
+      fourmolu <- liftIO $ readFile (root </> fourmoluYamlPath)
       fourmolu `shouldBe` sampleFourmolu
 
     it "passes an absolute path to the formatter for a relative project root" $

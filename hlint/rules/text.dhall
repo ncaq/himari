@@ -2,6 +2,8 @@ let Types = ../Types.dhall
 
 let Builder = ../Builder.dhall
 
+let Prelude = ../Prelude.dhall
+
 let partialTextCommon =
       \(module : Text) ->
         [ Builder.restrictInModule module "head" "Use ${module}.uncons instead"
@@ -85,14 +87,24 @@ let -- `show`した`String`を`pack`する代わりに、
 let -- ファイルの中身のエンコーディングはロケールと関係が無いので、
     -- ロケールに従ってファイルを読み書きする関数を制限して、
     -- 常にUTF-8で読み書きする同じ名前の`Data.Text.IO.Utf8`の関数を案内します。
+    -- himariはそれらを同じ名前で再エクスポートしているので、
+    -- `Data.Text.IO.Utf8`を個別にimportされないように、
+    -- `import Himari`のまま使えることを案内します。
     -- 標準入出力とハンドルの関数は対象にしません。
     -- 端末のエンコーディングはロケールが宣言するもので、
     -- ハンドルは相手がファイルか端末かをルールからは判断できないためです。
     localeTextFileFunctions =
-      Builder.preferModule
-        "Data.Text.IO"
-        "Data.Text.IO.Utf8"
-        "because the encoding of Data.Text.IO depends on the locale."
+      Prelude.List.map
+        Text
+        Types.Function
+        ( \(func : Text) ->
+            Builder.restrictInModule
+              "Data.Text.IO"
+              func
+              (     "Use ${func} of Himari (Data.Text.IO.Utf8) instead "
+                ++  "because the encoding of Data.Text.IO depends on the locale."
+              )
+        )
         [ "readFile", "writeFile", "appendFile" ]
 
 let -- `Data.Text.Lazy.IO`にはUTF-8で読み書きするモジュールがありません。
@@ -106,7 +118,7 @@ let -- `Data.Text.Lazy.IO`にはUTF-8で読み書きするモジュールがあ�
               module
               "readFile"
               (     "Lazy IO + locale-dependent encoding. "
-                ++  "Use Data.Text.IO.Utf8.readFile with strict Text instead."
+                ++  "Use readFile of Himari (Data.Text.IO.Utf8) with strict Text instead."
               )
           , Builder.restrictInModule
               module

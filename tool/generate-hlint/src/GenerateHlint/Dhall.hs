@@ -5,7 +5,6 @@ module GenerateHlint.Dhall
 
 import Data.Text qualified as T
 import Data.Text.Encoding.Error (UnicodeException)
-import Data.Text.IO.Utf8 qualified as TO
 import Dhall.Core qualified
 import Dhall.Import qualified
 import Dhall.JSON qualified
@@ -23,7 +22,7 @@ evaluateRules dhallCache source = do
   exists <- doesFileExist source
   unless exists . throwM $ DhallSourceNotFound source
   code <-
-    liftIO (TO.readFile source) `catch` \(err :: UnicodeException) ->
+    liftIO (readFile source) `catch` \(err :: UnicodeException) ->
       throwM . DhallSourceNotUtf8 source . T.pack $ displayException err
   parsed <- either throwM pure $ Dhall.Parser.exprFromText source code
   resolved <- withImportStatus dhallCache (takeDirectory source) $ \status ->

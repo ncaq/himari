@@ -15,6 +15,9 @@ See the compatibility policy in the
 
 - `logActionWithMinLevel` export in `Himari.Logger`,
   which turns a `LogAction` into one that passes only logs at or above the given level
+- Re-export `hGetContents`, `hGetChunk`, `hGetLine`, `hPutStr`, and `hPutStrLn`
+  of `Data.Text.IO` in `Himari.SafePrelude` through the new submodule `Himari.Prelude.TextIO`.
+  They read and write `Text` in the encoding of the handle
 
 ### Changed
 
@@ -23,6 +26,29 @@ See the compatibility policy in the
   `runSimpleEnv` and `mkSimpleEnv` use it, so they change in the same way.
   To output debug logs as before, use `defaultOutput stderr` instead of `defaultLogAction`,
   for example `runSimpleEnvWith (defaultOutput stderr)`
+- Breaking change: `Himari.SafePrelude`, `Himari.Prelude`, and `Himari`
+  export `Text` IO functions in place of the `String` IO functions of `Prelude`
+  with the same names,
+  through the new submodules `Himari.Prelude.StandardPrelude` and `Himari.Prelude.TextIO`.
+  `readFile`, `writeFile`, and `appendFile` are those of `Data.Text.IO.Utf8`,
+  which read and write files in UTF-8 regardless of the locale without converting line endings.
+  `getContents`, `getLine`, `interact`, `putStr`, and `putStrLn` are those of `Data.Text.IO`,
+  which follow the locale as before.
+  `readFile`, `getContents`, and `interact` read the whole input strictly instead of lazily.
+  Code that uses them with `String` needs to use `Text` instead.
+  Code that compiles either way, such as `writeFile` of a string literal,
+  writes UTF-8 instead of the encoding of the locale without a compile error.
+  `import Himari hiding (readFile, writeFile)` and a separate import of `Data.Text.IO.Utf8`
+  are no longer needed.
+  `print`, `getChar`, `putChar`, `readIO`, and `readLn` have no `Text` counterpart,
+  so they are still those of `Prelude`
+- Stop warning `readFile`, `writeFile`, `appendFile`, `getContents`, `getLine`, `interact`,
+  `putStr`, and `putStrLn` used through himari, since they are no longer `String` IO.
+  They are still warned when imported from `System.IO`,
+  and the messages of the warnings suggest the functions of himari with the same names.
+  The warnings of `readFile`, `writeFile`, and `appendFile` of `Data.Text.IO`
+  and `readFile` of `Data.Text.Lazy.IO` also suggest those of himari
+  instead of a separate import of `Data.Text.IO.Utf8`
 
 ## [1.1.7.1] - 2026-12-22
 

@@ -8,7 +8,6 @@ module Spec.ReexportedModulesSpec (tests) where
 
 import Data.Set qualified as Set
 import Data.Text qualified as T
-import Data.Text.IO.Utf8 qualified as T
 import Data.Yaml qualified as Yaml
 import Himari
 import Test.Sandwich
@@ -81,7 +80,7 @@ loadAliasedModules =
 -- so it ends at the first line that is not indented deeper than the field.
 loadReexportedModules :: (MonadIO m) => m (Set Text)
 loadReexportedModules = do
-  source <- liftIO $ T.readFile "himari.cabal"
+  source <- liftIO $ readFile "himari.cabal"
   case break isField (T.lines source) of
     (_, field : rest) ->
       pure . Set.fromList . filter (not . T.null) $

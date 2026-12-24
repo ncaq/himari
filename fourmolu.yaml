@@ -72,7 +72,6 @@ reexports:
   - module Himari.SafePrelude exports "base" GHC.Stack
   - module Himari.SafePrelude exports "base" Numeric
   - module Himari.SafePrelude exports "base" Numeric.Natural
-  - module Himari.SafePrelude exports "base" Prelude
   - module Himari.SafePrelude exports "base" System.Exit
   - module Himari.SafePrelude exports "base" Text.Show
   - module Himari.SafePrelude exports "convertible" Data.Convertible
@@ -109,6 +108,8 @@ reexports:
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Lens
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Monoid
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Safe
+  - module Himari.SafePrelude exports "himari" Himari.Prelude.StandardPrelude
+  - module Himari.SafePrelude exports "himari" Himari.Prelude.TextIO
   - module Himari.SafePrelude exports "himari" Himari.Prelude.Type
 
   # Himari.Prelude.Aeson → 外部モジュール
@@ -156,8 +157,15 @@ reexports:
   - module Himari.Prelude.Monoid exports "base" Data.Monoid
   - module Himari.Prelude.Monoid exports "base" Data.Semigroup
 
+  # Himari.Prelude.StandardPrelude → 外部モジュール
+  - module Himari.Prelude.StandardPrelude exports "base" Prelude
+
   # Himari.Prelude.Process → 外部モジュール
   - module Himari.Prelude.Process exports "typed-process" System.Process.Typed
+
+  # Himari.Prelude.TextIO → 外部モジュール
+  - module Himari.Prelude.TextIO exports "text" Data.Text.IO
+  - module Himari.Prelude.TextIO exports "text" Data.Text.IO.Utf8
 
   # Himari.Prelude.Type → 外部モジュール
   - module Himari.Prelude.Type exports "bytestring" Data.ByteString

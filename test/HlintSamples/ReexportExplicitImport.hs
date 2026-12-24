@@ -4,15 +4,18 @@
 -- with an explicit import list.
 module HlintSamples.ReexportExplicitImport where
 
-import Himari (IO, Int, Maybe, String, head, headMay, readFile)
+import Himari (IO, Int, Maybe, Text, head, headMay, print, readFile)
 
 -- These should trigger warnings
 useHead :: [Int] -> Int
 useHead = head
 
-useReadFile :: IO String
-useReadFile = readFile "foo.txt"
+usePrint :: IO ()
+usePrint = print (1 :: Int)
 
--- This should NOT trigger a warning
+-- These should NOT trigger warnings
 useHeadMay :: [Int] -> Maybe Int
 useHeadMay = headMay
+
+useReadFile :: IO Text
+useReadFile = readFile "foo.txt"

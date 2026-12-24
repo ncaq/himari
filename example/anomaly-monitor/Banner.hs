@@ -3,12 +3,11 @@ module Banner
   ) where
 
 import Data.Text qualified as T
-import Data.Text.IO qualified as T
 import Himari
 
 -- | Print banner.
 printBanner :: (MonadIO m) => m ()
-printBanner = liftIO $ T.putStrLn banner
+printBanner = liftIO $ putStrLn banner
 
 banner :: Text
 banner =

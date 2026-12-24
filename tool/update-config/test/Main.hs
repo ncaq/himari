@@ -1,7 +1,6 @@
 module Main (main) where
 
 import Data.Bits ((.&.))
-import Data.Text.IO.Utf8 qualified as TO
 import Himari
 import System.Posix.Files (accessModes, fileMode, getFileStatus)
 import Test.Sandwich hiding (Options)
@@ -31,7 +30,7 @@ withRepository action =
         root = dir </> "project"
     createDirectoryIfMissing True sourceDir
     createDirectoryIfMissing True (root </> "sub")
-    for_ sourceFiles \(name, content) -> liftIO $ TO.writeFile (sourceDir </> name) content
+    for_ sourceFiles \(name, content) -> liftIO $ writeFile (sourceDir </> name) content
     runProcess_ . setWorkingDir root $ proc "git" ["init", "--quiet"]
     action sourceDir root
 
@@ -67,28 +66,28 @@ tests = do
 
   describe "updateConfigFiles" $ do
     it "updates only the given file" $ withRepository \sourceDir root -> do
-      liftIO $ TO.writeFile (root </> ".hlint.yaml") stale
+      liftIO $ writeFile (root </> ".hlint.yaml") stale
       updated <- updateConfigFiles sourceDir root ["fourmolu.yaml"]
       updated `shouldBe` [root </> "fourmolu.yaml"]
-      fourmolu <- liftIO $ TO.readFile (root </> "fourmolu.yaml")
+      fourmolu <- liftIO $ readFile (root </> "fourmolu.yaml")
       fourmolu `shouldBe` sourceContent "fourmolu.yaml"
-      hlint <- liftIO $ TO.readFile (root </> ".hlint.yaml")
+      hlint <- liftIO $ readFile (root </> ".hlint.yaml")
       hlint `shouldBe` stale
 
     it "updates all of the files without names" $ withRepository \sourceDir root -> do
       updated <- updateConfigFiles sourceDir root []
       updated `shouldBe` [root </> ".hlint.yaml", root </> "fourmolu.yaml"]
       for_ sourceFiles \(name, content) -> do
-        written <- liftIO $ TO.readFile (root </> name)
+        written <- liftIO $ readFile (root </> name)
         written `shouldBe` content
 
     it "makes a read-only copy writable" $ withRepository \sourceDir root -> do
       let path = root </> ".hlint.yaml"
-      liftIO $ TO.writeFile path stale
+      liftIO $ writeFile path stale
       permissions <- getPermissions path
       setPermissions path $ setOwnerWritable False permissions
       void $ updateConfigFiles sourceDir root [".hlint.yaml"]
-      written <- liftIO $ TO.readFile path
+      written <- liftIO $ readFile path
       written `shouldBe` sourceContent ".hlint.yaml"
       updatedPermissions <- getPermissions path
       writable updatedPermissions `shouldBe` True
@@ -109,15 +108,15 @@ tests = do
         targetExists `shouldBe` False
         isLink <- pathIsSymbolicLink path
         isLink `shouldBe` False
-        written <- liftIO $ TO.readFile path
+        written <- liftIO $ readFile path
         written `shouldBe` sourceContent "fourmolu.yaml"
 
     it "writes nothing when any name is unknown" $ withRepository \sourceDir root -> do
       let path = root </> ".hlint.yaml"
-      liftIO $ TO.writeFile path stale
+      liftIO $ writeFile path stale
       updateConfigFiles sourceDir root [".hlint.yaml", "unknown.yaml"]
         `shouldThrow` isUnknown
-      written <- liftIO $ TO.readFile path
+      written <- liftIO $ readFile path
       written `shouldBe` stale
 
 main :: IO ()

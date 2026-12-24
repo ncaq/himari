@@ -63,6 +63,13 @@ import Himari.Prelude.IOError as Export
 import Himari.Prelude.Lens as Export
 import Himari.Prelude.Monoid as Export
 import Himari.Prelude.Safe as Export
+import Himari.Prelude.StandardPrelude as Export
+
+-- The functions of "Himari.Prelude.TextIO" are fixed to 'IO' like those of "System.Exit" below,
+-- but our dependencies have no alternative for them.
+-- Most of them take the place of the 'String' IO functions of "Prelude",
+-- which are fixed to 'IO' too.
+import Himari.Prelude.TextIO as Export
 import Himari.Prelude.Type as Export
 import Numeric as Export
 import Numeric.Natural as Export
@@ -75,4 +82,3 @@ import System.Exit as Export
 import Text.Pretty.Simple as Export
 import Text.Show as Export
 import UnliftIO.Environment as Export
-import Prelude as Export

@@ -7,7 +7,6 @@ module Himari.Title
 
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
-import Data.Text.IO qualified as T
 import Himari
 
 -- | ヒマリの肩書き要素。
@@ -34,4 +33,4 @@ renderTitle = T.concat . NE.toList
 
 -- | 明示的に標準入出力に一行ずつ名乗りを出力。
 printAllTitle :: IO ()
-printAllTitle = mapM_ (T.putStrLn . renderTitle) generateAllCombinations
+printAllTitle = mapM_ (putStrLn . renderTitle) generateAllCombinations
