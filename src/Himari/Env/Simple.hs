@@ -20,7 +20,7 @@ import Himari.Prelude
 newtype SimpleEnv = SimpleEnv
   { logAction :: LogAction
   -- ^ ログフレームワークに渡すための関数。
-  -- デフォルトではmonad-loggerによって標準エラー出力にログを出力する。
+  -- デフォルトではmonad-loggerによってInfo以上のログを標準エラー出力に出力する。
   }
   deriving (Generic)
 
@@ -30,6 +30,9 @@ instance MonadLogger (Himari SimpleEnv) where
   monadLoggerLog = defaultMonadLoggerLog
 
 -- | `SimpleEnv`のコンテキストのアクションをデフォルト設定で実行します。
+-- デフォルト設定では`defaultLogAction`を使うので、
+-- Info以上のログだけを標準エラー出力に出力して、Debugのログは捨てます。
+-- Debugのログも出力したい場合は`runSimpleEnvWith`を使ってください。
 runSimpleEnv :: (MonadIO m) => Himari SimpleEnv a -> m a
 runSimpleEnv f = do
   env <- mkSimpleEnv
@@ -57,13 +60,17 @@ runSimpleEnvWith
   :: (MonadIO m)
   => LogAction
   -- ^ ログの出力方法。
-  -- 例えば`defaultOutput stderr`にすれば標準エラー出力にログが出力されます。
+  -- レベルで絞り込まずに全てのログを渡します。
+  -- 例えば`defaultOutput stderr`にすれば、
+  -- Debugを含む全てのレベルのログが標準エラー出力に出力されます。
   -- `defaultOutput stdout`にすれば標準出力にログが出力されます。
+  -- レベルで絞り込みたい場合は`logActionWithMinLevel`と組み合わせてください。
   -> Himari SimpleEnv a
   -- ^ 実行したいアクション。
   -> m a
 runSimpleEnvWith logAction' = runHimari (SimpleEnv logAction')
 
 -- | `SimpleEnv`をデフォルト設定で作成します。
+-- デフォルト設定の内容は`runSimpleEnv`と同じです。
 mkSimpleEnv :: (MonadIO m) => m SimpleEnv
 mkSimpleEnv = return $ SimpleEnv{logAction = defaultLogAction}

@@ -2,7 +2,9 @@
 
 module Spec.Himari.Env.SimpleSpec (tests) where
 
+import Data.ByteString qualified as B
 import Data.Text qualified as T
+import GHC.IO.Handle (hDuplicate, hDuplicateTo)
 import Himari
 
 -- sandwichの`logError`はTemplate Haskellを使わない別の関数で、
@@ -69,6 +71,28 @@ tests = describe "Simple" $ do
       msg1 <- atomically $ readTChan chan
       msg2 <- atomically $ readTChan chan
       [msg1, msg2] `shouldBe` [("error log", LevelError), ("warning log", LevelWarn)]
+
+  describe "log level" $ do
+    it "runSimpleEnv drops debug level logs by default" $ do
+      (_, output) <- captureStderr $ runSimpleEnv logAllLevels
+      filter (`B.isInfixOf` output) allLevelMessages
+        `shouldBe` ["info message", "warn message", "error message", "other message"]
+
+    it "runSimpleEnvWith (defaultOutput stderr) outputs debug level logs" $ do
+      (_, output) <- captureStderr $ runSimpleEnvWith (defaultOutput stderr) logAllLevels
+      filter (`B.isInfixOf` output) allLevelMessages `shouldBe` allLevelMessages
+
+    it "logActionWithMinLevel LevelDebug passes all level logs" $ do
+      passed <- passedLogLevels $ logActionWithMinLevel LevelDebug
+      passed `shouldBe` [LevelDebug, LevelInfo, LevelWarn, LevelError, LevelOther "custom"]
+
+    it "logActionWithMinLevel LevelInfo drops only debug level logs" $ do
+      passed <- passedLogLevels $ logActionWithMinLevel LevelInfo
+      passed `shouldBe` [LevelInfo, LevelWarn, LevelError, LevelOther "custom"]
+
+    it "logActionWithMinLevel LevelWarn drops debug and info level logs" $ do
+      passed <- passedLogLevels $ logActionWithMinLevel LevelWarn
+      passed `shouldBe` [LevelWarn, LevelError, LevelOther "custom"]
 
   describe "capturing log output" $ do
     it "collects logs with their levels in output order" $ do
@@ -161,3 +185,52 @@ tests = describe "Simple" $ do
       -- これがコンパイル・実行できれば Effect IO へのマッピングは成功している
       result <- runHimari bigEnv $ magnify _2 subAction
       result `shouldBe` "hello world"
+
+-- | Debug、Info、Warn、Error、Otherのログを1つずつ順に出力します。
+logAllLevels :: Himari SimpleEnv ()
+logAllLevels = do
+  $(logDebug) "debug message"
+  $(logInfo) "info message"
+  $(logWarn) "warn message"
+  $(logError) "error message"
+  logOtherN (LevelOther "custom") "other message"
+
+-- | `logAllLevels`が出力するメッセージ。
+allLevelMessages :: [ByteString]
+allLevelMessages =
+  [ "debug message"
+  , "info message"
+  , "warn message"
+  , "error message"
+  , "other message"
+  ]
+
+-- | `logAllLevels`のログを、渡した関数で変換した`LogAction`に出力して、
+-- 変換の先まで届いたログのレベルを順に返します。
+passedLogLevels :: (MonadIO m) => (LogAction -> LogAction) -> m [LogLevel]
+passedLogLevels wrap = do
+  ((), logs) <- withCapturingLogAction $ \capture ->
+    runSimpleEnvWith (wrap capture) logAllLevels
+  pure $ fmap (.capturedLogLevel) logs
+
+-- | アクションの実行中に標準エラー出力へ書き込まれた内容を捕まえます。
+-- `runSimpleEnv`のように出力先を差し替えられない処理の出力を検査するために使います。
+-- 捕まえた内容は実際のターミナルには出力しません。
+captureStderr :: (MonadUnliftIO m) => m a -> m (a, ByteString)
+captureStderr action =
+  withSystemTempFile "stderr.log" $ \path tmp -> do
+    buffering <- hGetBuffering stderr
+    let redirect = liftIO do
+          hFlush stderr
+          saved <- hDuplicate stderr
+          hDuplicateTo tmp stderr
+          pure saved
+        restore saved = liftIO do
+          hFlush stderr
+          hDuplicateTo saved stderr
+          hSetBuffering stderr buffering
+          hClose saved
+    result <- bracket redirect restore $ const action
+    hClose tmp
+    output <- liftIO $ B.readFile path
+    pure (result, output)
