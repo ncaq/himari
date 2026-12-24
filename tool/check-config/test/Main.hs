@@ -3,7 +3,6 @@ module Main (main) where
 import CheckConfig
 import Data.List.NonEmpty (NonEmpty ((:|)))
 import Data.Text qualified as T
-import Data.Text.IO.Utf8 qualified as TO
 import Himari
 import Test.Sandwich hiding (Options)
 
@@ -22,14 +21,14 @@ withDirectories action =
         copyDir = dir </> "copy"
     createDirectoryIfMissing True sourceDir
     createDirectoryIfMissing True copyDir
-    for_ sourceFiles \(name, content) -> liftIO $ TO.writeFile (sourceDir </> name) content
+    for_ sourceFiles \(name, content) -> liftIO $ writeFile (sourceDir </> name) content
     action sourceDir copyDir
 
 -- | 手元のコピーを書き出して、設定ファイルの名前との組を返します。
 writeCopy :: (MonadIO m) => FilePath -> FilePath -> Text -> m (FilePath, FilePath)
 writeCopy copyDir name content = do
   let path = copyDir </> name
-  liftIO $ TO.writeFile path content
+  liftIO $ writeFile path content
   pure (name, path)
 
 tests :: TopSpec

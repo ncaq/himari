@@ -9,7 +9,6 @@ module Cpu
 
 import Config
 import Data.Text qualified as T
-import Data.Text.IO.Utf8 qualified as T
 import Data.Text.Read qualified as T
 import Env
 import Himari
@@ -78,7 +77,7 @@ calculateCpuUsage prev curr =
 -- | Read current CPU stats from /proc/stat.
 readCpuStats :: (MonadLogger m, MonadUnliftIO m) => m (Maybe CpuStats)
 readCpuStats = do
-  contentEither <- tryAny . liftIO $ T.readFile "/proc/stat"
+  contentEither <- tryAny . liftIO $ readFile "/proc/stat"
   case contentEither of
     Left exception -> do
       logWarnN $ "Failed to read /proc/stat: " <> T.pack (displayException exception)

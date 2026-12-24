@@ -18,7 +18,6 @@ import Data.Algorithm.DiffOutput (ppDiff)
 import Data.List qualified as L
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
-import Data.Text.IO.Utf8 qualified as TO
 import Himari
 
 -- | コマンドラインから受け取る設定。
@@ -85,8 +84,8 @@ checkConfigFiles sourceDir copies = do
   for_ (NE.nonEmpty . filter (`notElem` known) $ fst <$> copies) \unknown ->
     throwM $ UnknownConfigFiles unknown known
   differences <- for copies \(name, copy) -> do
-    copied <- liftIO $ TO.readFile copy
-    original <- liftIO $ TO.readFile (sourceDir </> name)
+    copied <- liftIO $ readFile copy
+    original <- liftIO $ readFile (sourceDir </> name)
     pure $
       if copied == original
         then Nothing

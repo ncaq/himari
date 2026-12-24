@@ -15,7 +15,6 @@ module HlintRunner
   ) where
 
 import Data.Text qualified as T
-import Data.Text.IO.Utf8 qualified as T
 import Data.Yaml qualified as Yaml
 import Himari
 import Test.Sandwich
@@ -53,7 +52,7 @@ data Sample = Sample
 -- and every negative expectation on it would pass without checking anything.
 loadSample :: (MonadIO m) => FilePath -> m Sample
 loadSample path = do
-  source <- liftIO $ T.readFile path
+  source <- liftIO $ readFile path
   (_, stdoutOutput, stderrOutput) <- readProcess $ proc "hlint" ["--json", path]
   case eitherDecode stdoutOutput of
     Right ideas -> case filter (\idea -> idea.severity == "Error") ideas of

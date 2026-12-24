@@ -24,7 +24,6 @@ import Data.List qualified as L
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import Data.Text.IO.Utf8 qualified as TO
 import Himari
 import System.Posix.Files (setFileMode)
 import System.Posix.IO
@@ -76,7 +75,7 @@ run :: (MonadThrow m, MonadUnliftIO m) => Options -> m ()
 run options = do
   root <- findRepositoryRoot =<< getCurrentDirectory
   updated <- updateConfigFiles options.sourceDir root options.names
-  for_ updated \path -> liftIO . TO.putStrLn $ "Updated: " <> T.pack path
+  for_ updated \path -> liftIO . putStrLn $ "Updated: " <> T.pack path
 
 -- | 更新できる設定ファイルの名前を、名前の順に返します。
 configNames :: (MonadIO m) => FilePath -> m [FilePath]
@@ -107,7 +106,7 @@ updateConfigFiles sourceDir root names = do
   let targets = if null names then known else filter (`elem` names) known
   for targets \name -> do
     let path = root </> name
-    content <- liftIO $ TO.readFile (sourceDir </> name)
+    content <- liftIO $ readFile (sourceDir </> name)
     created <- createEmptyFile path
     -- 書き出しが途中で失敗しても壊れたファイルが残らないように、アトミックに置き換えます。
     -- 失敗した時は、自分で作った空のファイルも残さないように消します。
