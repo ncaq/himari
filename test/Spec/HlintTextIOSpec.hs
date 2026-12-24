@@ -31,16 +31,16 @@ tests = do
 -- and a fragment of the message of its rule.
 textFileFunctions :: [(Text, Text, Text)]
 textFileFunctions =
-  [ ("useReadFile", "T.readFile", "Data.Text.IO.Utf8.readFile")
-  , ("useWriteFile", "T.writeFile", "Data.Text.IO.Utf8.writeFile")
-  , ("useAppendFile", "T.appendFile", "Data.Text.IO.Utf8.appendFile")
+  [ ("useReadFile", "T.readFile", "Use readFile of Himari (Data.Text.IO.Utf8)")
+  , ("useWriteFile", "T.writeFile", "Use writeFile of Himari (Data.Text.IO.Utf8)")
+  , ("useAppendFile", "T.appendFile", "Use appendFile of Himari (Data.Text.IO.Utf8)")
   ]
 
 -- | Declarations of the sample paired with the function of "Data.Text.Lazy.IO" they use
 -- and a fragment of the message of its rule.
 lazyTextFileFunctions :: [(Text, Text, Text)]
 lazyTextFileFunctions =
-  [ ("useLazyReadFile", "TL.readFile", "Data.Text.IO.Utf8.readFile")
+  [ ("useLazyReadFile", "TL.readFile", "Use readFile of Himari (Data.Text.IO.Utf8)")
   , ("useLazyWriteFile", "TL.writeFile", "Data.ByteString.Lazy.writeFile")
   , ("useLazyAppendFile", "TL.appendFile", "Data.ByteString.Lazy.appendFile")
   ]

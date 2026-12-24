@@ -23,14 +23,14 @@ tests = do
 -- so their rules in @.hlint.yaml@ are qualified only with @System.IO@.
 replacedFunctions :: [(Text, Text, Text)]
 replacedFunctions =
-  [ ("useReadFile", "IO.readFile", "Data.Text.IO.Utf8.readFile")
-  , ("useWriteFile", "IO.writeFile", "Data.Text.IO.Utf8.writeFile")
-  , ("useAppendFile", "IO.appendFile", "Data.Text.IO.Utf8.appendFile")
-  , ("useGetLine", "IO.getLine", "String IO. Use Text or ByteString.")
-  , ("useGetContents", "IO.getContents", "Lazy String IO. Use strict Text or ByteString.")
-  , ("useInteract", "IO.interact", "Lazy String IO. Use strict Text or ByteString.")
-  , ("usePutStr", "IO.putStr", "String IO. Use Text or ByteString.")
-  , ("usePutStrLn", "IO.putStrLn", "String IO. Use Text or ByteString.")
+  [ ("useReadFile", "IO.readFile", "Use readFile of Himari (Data.Text.IO.Utf8)")
+  , ("useWriteFile", "IO.writeFile", "Use writeFile of Himari (Data.Text.IO.Utf8)")
+  , ("useAppendFile", "IO.appendFile", "Use appendFile of Himari (Data.Text.IO.Utf8)")
+  , ("useGetLine", "IO.getLine", "Use getLine of Himari (Data.Text.IO)")
+  , ("useGetContents", "IO.getContents", "Use getContents of Himari (strict Data.Text.IO)")
+  , ("useInteract", "IO.interact", "Use interact of Himari (strict Data.Text.IO)")
+  , ("usePutStr", "IO.putStr", "Use putStr of Himari (Data.Text.IO)")
+  , ("usePutStrLn", "IO.putStrLn", "Use putStrLn of Himari (Data.Text.IO)")
   ]
 
 -- | Declarations of the sample paired with the function of "System.IO" they use

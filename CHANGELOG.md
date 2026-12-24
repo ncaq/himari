@@ -44,7 +44,11 @@ See the compatibility policy in the
   so they are still those of `Prelude`
 - Stop warning `readFile`, `writeFile`, `appendFile`, `getContents`, `getLine`, `interact`,
   `putStr`, and `putStrLn` used through himari, since they are no longer `String` IO.
-  They are still warned when imported from `System.IO`
+  They are still warned when imported from `System.IO`,
+  and the messages of the warnings suggest the functions of himari with the same names.
+  The warnings of `readFile`, `writeFile`, and `appendFile` of `Data.Text.IO`
+  and `readFile` of `Data.Text.Lazy.IO` also suggest those of himari
+  instead of a separate import of `Data.Text.IO.Utf8`
 
 ## [1.1.7.1] - 2026-12-22
 

@@ -1380,16 +1380,16 @@
     - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.getChar
       within: []
-    - message: String IO. Use Text or ByteString.
+    - message: String IO. Use getLine of Himari (Data.Text.IO) or ByteString.
       name: System.IO.getLine
       within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
+    - message: Lazy String IO. Use getContents of Himari (strict Data.Text.IO) or ByteString.
       name: System.IO.getContents
       within: []
-    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile.
+    - message: Lazy IO + locale-dependent encoding. Use readFile of Himari (Data.Text.IO.Utf8) or Data.ByteString.readFile.
       name: System.IO.readFile
       within: []
-    - message: Lazy String IO. Use strict Text or ByteString.
+    - message: Lazy String IO. Use interact of Himari (strict Data.Text.IO) or ByteString.
       name: System.IO.interact
       within: []
     - message: String IO + partial (uses read).
@@ -1428,10 +1428,10 @@
     - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.putChar
       within: []
-    - message: String IO. Use Text or ByteString.
+    - message: String IO. Use putStr of Himari (Data.Text.IO) or ByteString.
       name: System.IO.putStr
       within: []
-    - message: String IO. Use Text or ByteString.
+    - message: String IO. Use putStrLn of Himari (Data.Text.IO) or ByteString.
       name: System.IO.putStrLn
       within: []
     - message: String IO. Use Text or ByteString.
@@ -1446,10 +1446,10 @@
     - message: String IO. Use Text or ByteString.
       name: Himari.SafePrelude.print
       within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile.
+    - message: Locale-dependent encoding. Use writeFile of Himari (Data.Text.IO.Utf8) or Data.ByteString.writeFile.
       name: System.IO.writeFile
       within: []
-    - message: Locale-dependent encoding. Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile.
+    - message: Locale-dependent encoding. Use appendFile of Himari (Data.Text.IO.Utf8) or Data.ByteString.appendFile.
       name: System.IO.appendFile
       within: []
     - message: Writes String to stderr. Log with Text and use exitFailure.
@@ -1543,17 +1543,17 @@
       name: Data.Text.Unsafe.dropWord8
       within: []
 - functions:
-    - message: Use Data.Text.IO.Utf8.readFile instead because the encoding of Data.Text.IO depends on the locale.
+    - message: Use readFile of Himari (Data.Text.IO.Utf8) instead because the encoding of Data.Text.IO depends on the locale.
       name: Data.Text.IO.readFile
       within: []
-    - message: Use Data.Text.IO.Utf8.writeFile instead because the encoding of Data.Text.IO depends on the locale.
+    - message: Use writeFile of Himari (Data.Text.IO.Utf8) instead because the encoding of Data.Text.IO depends on the locale.
       name: Data.Text.IO.writeFile
       within: []
-    - message: Use Data.Text.IO.Utf8.appendFile instead because the encoding of Data.Text.IO depends on the locale.
+    - message: Use appendFile of Himari (Data.Text.IO.Utf8) instead because the encoding of Data.Text.IO depends on the locale.
       name: Data.Text.IO.appendFile
       within: []
 - functions:
-    - message: Lazy IO + locale-dependent encoding. Use Data.Text.IO.Utf8.readFile with strict Text instead.
+    - message: Lazy IO + locale-dependent encoding. Use readFile of Himari (Data.Text.IO.Utf8) with strict Text instead.
       name: Data.Text.Lazy.IO.readFile
       within: []
     - message: Locale-dependent encoding. Use Data.ByteString.Lazy.writeFile with Data.Text.Lazy.Encoding.encodeUtf8 instead.

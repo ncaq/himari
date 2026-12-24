@@ -7,8 +7,6 @@ let -- 標準入出力のエンコーディングがロケールに従うこと�
     -- 端末のエンコーディングはロケールが宣言するもので、
     -- 合わない文字は文字化けさせるより例外にして、ロケールの設定を直してもらう方がよいからです。
     -- `Text`の標準入出力もロケールに従うので、禁止の理由は`String`であることです。
-    -- ファイルの中身のエンコーディングはロケールと関係が無いので、
-    -- ファイルを読み書きする関数には常にUTF-8で読み書きする`Data.Text.IO.Utf8`を案内します。
     stringIOMessage =
       "String IO. Use Text or ByteString."
 
@@ -19,6 +17,11 @@ let -- himariは`readFile`や`putStrLn`などを`Prelude`から隠して、
     -- それらの関数に`Himari`などのモジュール名で修飾したルールを生成すると、
     -- 推奨している`Text`の関数にも警告が出てしまうので、
     -- 定義元の`System.IO`で修飾したルールだけを生成します。
+    -- 警告文では、`import Himari`のまま同じ名前の関数を使えることを案内します。
+    -- 定義元のモジュールを個別にimportされないようにするためです。
+    -- 定義元のモジュールは、エンコーディングの扱いが分かるように括弧で添えます。
+    -- ファイルの中身のエンコーディングはロケールと関係が無いので、
+    -- ファイルを読み書きする関数は常にUTF-8で読み書きする`Data.Text.IO.Utf8`のものです。
     restrictReplacedByText
     : Text -> Text -> List Types.Function
     = \(func : Text) ->
@@ -31,19 +34,26 @@ let getChar =
         "getChar"
         stringIOMessage
 
-let getLine = restrictReplacedByText "getLine" stringIOMessage
+let getLineMessage =
+      "String IO. Use getLine of Himari (Data.Text.IO) or ByteString."
 
-let getContentsMessage = "Lazy String IO. Use strict Text or ByteString."
+let getLine = restrictReplacedByText "getLine" getLineMessage
+
+let getContentsMessage =
+          "Lazy String IO. "
+      ++  "Use getContents of Himari (strict Data.Text.IO) or ByteString."
 
 let getContents = restrictReplacedByText "getContents" getContentsMessage
 
 let readFileMessage =
           "Lazy IO + locale-dependent encoding. "
-      ++  "Use Data.Text.IO.Utf8.readFile or Data.ByteString.readFile."
+      ++  "Use readFile of Himari (Data.Text.IO.Utf8) or Data.ByteString.readFile."
 
 let readFile = restrictReplacedByText "readFile" readFileMessage
 
-let interactMessage = "Lazy String IO. Use strict Text or ByteString."
+let interactMessage =
+          "Lazy String IO. "
+      ++  "Use interact of Himari (strict Data.Text.IO) or ByteString."
 
 let interact = restrictReplacedByText "interact" interactMessage
 
@@ -63,9 +73,15 @@ let putChar =
         "putChar"
         stringIOMessage
 
-let putStr = restrictReplacedByText "putStr" stringIOMessage
+let putStrMessage =
+      "String IO. Use putStr of Himari (Data.Text.IO) or ByteString."
 
-let putStrLn = restrictReplacedByText "putStrLn" stringIOMessage
+let putStr = restrictReplacedByText "putStr" putStrMessage
+
+let putStrLnMessage =
+      "String IO. Use putStrLn of Himari (Data.Text.IO) or ByteString."
+
+let putStrLn = restrictReplacedByText "putStrLn" putStrLnMessage
 
 let print =
       Builder.restrictReexportedBySafePrelude
@@ -75,13 +91,13 @@ let print =
 
 let writeFileMessage =
           "Locale-dependent encoding. "
-      ++  "Use Data.Text.IO.Utf8.writeFile or Data.ByteString.writeFile."
+      ++  "Use writeFile of Himari (Data.Text.IO.Utf8) or Data.ByteString.writeFile."
 
 let writeFile = restrictReplacedByText "writeFile" writeFileMessage
 
 let appendFileMessage =
           "Locale-dependent encoding. "
-      ++  "Use Data.Text.IO.Utf8.appendFile or Data.ByteString.appendFile."
+      ++  "Use appendFile of Himari (Data.Text.IO.Utf8) or Data.ByteString.appendFile."
 
 let appendFile = restrictReplacedByText "appendFile" appendFileMessage
 
