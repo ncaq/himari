@@ -194,6 +194,7 @@ test-suite himari-test
   main-is: Main.hs
   -- cabal-gild: discover ./test --exclude=**/Main.hs
   other-modules:
+    Himari.StdioChild
     Himari.Title
     HlintRunner
     HlintSamples.BasePartial

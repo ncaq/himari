@@ -6,6 +6,7 @@ import Data.ByteString qualified as B
 import Data.Text.Encoding qualified as TE
 import GHC.IO.Encoding (getLocaleEncoding, setLocaleEncoding)
 import Himari
+import Himari.StdioChild (StdioAction (..), runStdioChild)
 import System.IO (hSetEncoding, latin1)
 import Test.Sandwich
 
@@ -42,6 +43,27 @@ tests = describe "Text IO" $ do
         hPutStr h "\xe9"
       written <- liftIO $ B.readFile path
       written `shouldBe` "\xe9"
+
+  describe "standard IO functions follow the encoding of the standard handles" $ do
+    it "putStr encodes with the encoding of stdout" $ do
+      output <- runStdioChild PutStr ""
+      output `shouldBe` "\xe9"
+
+    it "putStrLn encodes with the encoding of stdout" $ do
+      output <- runStdioChild PutStrLn ""
+      output `shouldBe` "\xe9\n"
+
+    it "interact decodes and encodes with the encoding of stdin and stdout" $ do
+      output <- runStdioChild Interact "\xe9\n"
+      output `shouldBe` "\xe9\n"
+
+    it "getLine decodes with the encoding of stdin" $ do
+      output <- runStdioChild GetLine "\xe9\n"
+      output `shouldBe` "\xe9"
+
+    it "getContents decodes with the encoding of stdin" $ do
+      output <- runStdioChild GetContents "\xe9\n"
+      output `shouldBe` "\xe9\n"
 
 -- | Text that Latin-1 cannot encode.
 nonLatin1Text :: Text
